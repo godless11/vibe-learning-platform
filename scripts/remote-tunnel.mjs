@@ -46,6 +46,16 @@ function findCloudflared() {
   return null;
 }
 
+function localLanIp() {
+  const nets = os.networkInterfaces();
+  for (const list of Object.values(nets)) {
+    for (const n of (list || [])) {
+      if (n && n.family === 'IPv4' && !n.internal) return n.address;
+    }
+  }
+  return '127.0.0.1';
+}
+
 function writeInfo(url, password, note) {
   const lines = [
     'Vibe Learning 访问方式与密码（国内直连优先）',
@@ -55,7 +65,7 @@ function writeInfo(url, password, note) {
     '  http://127.0.0.1:4178/',
     '',
     '【很快 · 家里局域网直连】手机或其他电脑连着同一个家里的 Wi-Fi 时用这个（纯内网秒开，不用代理）：',
-    '  http://192.168.1.4:4178/',
+    `  http://${localLanIp()}:${PORT}/`,
     '',
     `统一访问密码：${password}`,
     '',
