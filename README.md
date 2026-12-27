@@ -10,7 +10,7 @@
   </p>
 </div>
 
-| <img src="docs/icons/compass.svg" width="18" height="18" alt=""> [快速上手](#快速上手) | <img src="docs/icons/cpu.svg" width="18" height="18" alt=""> [配置模型](#怎么配置模型) | <img src="docs/icons/globe.svg" width="18" height="18" alt=""> [跨设备访问](#跨设备与公网访问) | <img src="docs/icons/help.svg" width="18" height="18" alt=""> [常见问题](#常见问题) |
+| <img src="docs/icons/compass.svg" width="18" height="18" alt=""> [快速上手](#-快速上手) | <img src="docs/icons/cpu.svg" width="18" height="18" alt=""> [配置模型](#-怎么配置模型) | <img src="docs/icons/globe.svg" width="18" height="18" alt=""> [跨设备访问](#-跨设备与公网访问) | <img src="docs/icons/help.svg" width="18" height="18" alt=""> [常见问题](#-常见问题) |
 | :-: | :-: | :-: | :-: |
 
 这是一个**跑在你自己电脑上的学习小平台**。你在网页里写一句想学的东西，AI 会一边用文字讲清楚，一边自己画出配图；有先后顺序的知识，图还会分成几页，像翻卡片一样一步步画给你看。
@@ -20,15 +20,15 @@
 <details open>
 <summary><img src="docs/icons/book.svg" width="18" height="18" alt=""> <b>阅读目录（点击展开 / 收起）</b></summary>
 
-- <img src="docs/icons/sparkles.svg" width="15" height="15" alt=""> [界面与核心功能](#界面与核心功能)
-- <img src="docs/icons/compass.svg" width="15" height="15" alt=""> [快速上手](#快速上手)
-- <img src="docs/icons/key.svg" width="15" height="15" alt=""> [怎么配置模型](#怎么配置模型)
-- <img src="docs/icons/globe.svg" width="15" height="15" alt=""> [跨设备与公网访问](#跨设备与公网访问)
-- <img src="docs/icons/shield.svg" width="15" height="15" alt=""> [数据存放与隐私安全](#数据存放与隐私安全)
-- <img src="docs/icons/folder.svg" width="15" height="15" alt=""> [项目结构与开发测试](#项目结构与开发测试)
-- <img src="docs/icons/help.svg" width="15" height="15" alt=""> [常见问题](#常见问题)
-- <img src="docs/icons/heart.svg" width="15" height="15" alt=""> [开源与致谢](#开源与致谢)
-- <img src="docs/icons/earth.svg" width="15" height="15" alt=""> [English Summary](#english-summary)
+- <img src="docs/icons/sparkles.svg" width="15" height="15" alt=""> [界面与核心功能](#-界面与核心功能)
+- <img src="docs/icons/compass.svg" width="15" height="15" alt=""> [快速上手](#-快速上手)
+- <img src="docs/icons/key.svg" width="15" height="15" alt=""> [怎么配置模型](#-怎么配置模型)
+- <img src="docs/icons/globe.svg" width="15" height="15" alt=""> [跨设备与公网访问](#-跨设备与公网访问)
+- <img src="docs/icons/shield.svg" width="15" height="15" alt=""> [数据存放与隐私安全](#-数据存放与隐私安全)
+- <img src="docs/icons/folder.svg" width="15" height="15" alt=""> [项目结构与开发测试](#-项目结构与开发测试)
+- <img src="docs/icons/help.svg" width="15" height="15" alt=""> [常见问题](#-常见问题)
+- <img src="docs/icons/heart.svg" width="15" height="15" alt=""> [开源与致谢](#-开源与致谢)
+- <img src="docs/icons/earth.svg" width="15" height="15" alt=""> [English Summary](#-english-summary)
 
 </details>
 
