@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="icons/icon-512.png" width="92" alt="Vibe Learning Logo" />
+  <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/icons/icon-512.png" width="92" alt="Vibe Learning Logo" />
   <h1>Vibe Learning · 个人跨设备学习平台</h1>
   <p><strong>问一句，AI 边讲边给你画一张图。学得越久，它越懂你的课程脉络。</strong></p>
   <p>
@@ -10,7 +10,7 @@
   </p>
 </div>
 
-| <img src="docs/icons/compass.svg" width="18" height="18" alt=""> [快速上手](#-快速上手) | <img src="docs/icons/cpu.svg" width="18" height="18" alt=""> [配置模型](#-怎么配置模型) | <img src="docs/icons/globe.svg" width="18" height="18" alt=""> [跨设备访问](#-跨设备与公网访问) | <img src="docs/icons/help.svg" width="18" height="18" alt=""> [常见问题](#-常见问题) |
+| <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/compass.svg" width="18" height="18" alt=""> [快速上手](#-快速上手) | <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/cpu.svg" width="18" height="18" alt=""> [配置模型](#-怎么配置模型) | <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/globe.svg" width="18" height="18" alt=""> [跨设备访问](#-跨设备与公网访问) | <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/help.svg" width="18" height="18" alt=""> [常见问题](#-常见问题) |
 | :-: | :-: | :-: | :-: |
 
 这是一个**跑在你自己电脑上的学习小平台**。你在网页里写一句想学的东西，AI 会一边用文字讲清楚，一边自己画出配图；有先后顺序的知识，图还会分成几页，像翻卡片一样一步步画给你看。
@@ -18,25 +18,25 @@
 它最初来自 [Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning)（MIT 开源协议）。原项目很棒，但只支持 macOS 和 Claude Code，功能也比较克制。这个仓库在它的基础上做了**跨平台适配**和**平台化扩展**：支持 Windows 与 macOS，可以自由接入各种云端模型 API，新增了系列课程封面、课程思维导图、复习日历、全文搜索、内容导出和主题换肤。学习记录始终保存在你自己的电脑上。
 
 <details open>
-<summary><img src="docs/icons/book.svg" width="18" height="18" alt=""> <b>阅读目录（点击展开 / 收起）</b></summary>
+<summary><img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/book.svg" width="18" height="18" alt=""> <b>阅读目录（点击展开 / 收起）</b></summary>
 
-- <img src="docs/icons/sparkles.svg" width="15" height="15" alt=""> [界面与核心功能](#-界面与核心功能)
-- <img src="docs/icons/compass.svg" width="15" height="15" alt=""> [快速上手](#-快速上手)
-- <img src="docs/icons/key.svg" width="15" height="15" alt=""> [怎么配置模型](#-怎么配置模型)
-- <img src="docs/icons/globe.svg" width="15" height="15" alt=""> [跨设备与公网访问](#-跨设备与公网访问)
-- <img src="docs/icons/shield.svg" width="15" height="15" alt=""> [数据存放与隐私安全](#-数据存放与隐私安全)
-- <img src="docs/icons/folder.svg" width="15" height="15" alt=""> [项目结构与开发测试](#-项目结构与开发测试)
-- <img src="docs/icons/help.svg" width="15" height="15" alt=""> [常见问题](#-常见问题)
-- <img src="docs/icons/heart.svg" width="15" height="15" alt=""> [开源与致谢](#-开源与致谢)
-- <img src="docs/icons/earth.svg" width="15" height="15" alt=""> [English Summary](#-english-summary)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/sparkles.svg" width="15" height="15" alt=""> [界面与核心功能](#-界面与核心功能)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/compass.svg" width="15" height="15" alt=""> [快速上手](#-快速上手)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/key.svg" width="15" height="15" alt=""> [怎么配置模型](#-怎么配置模型)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/globe.svg" width="15" height="15" alt=""> [跨设备与公网访问](#-跨设备与公网访问)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/shield.svg" width="15" height="15" alt=""> [数据存放与隐私安全](#-数据存放与隐私安全)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/folder.svg" width="15" height="15" alt=""> [项目结构与开发测试](#-项目结构与开发测试)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/help.svg" width="15" height="15" alt=""> [常见问题](#-常见问题)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/heart.svg" width="15" height="15" alt=""> [开源与致谢](#-开源与致谢)
+- <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/earth.svg" width="15" height="15" alt=""> [English Summary](#-english-summary)
 
 </details>
 
 ---
 
-## <img src="docs/icons/sparkles.svg" width="22" height="22" alt=""> 界面与核心功能
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/sparkles.svg" width="22" height="22" alt=""> 界面与核心功能
 
-### <img src="docs/icons/home.svg" width="19" height="19" alt=""> 1. 首页：课程封面、标签搜索与学习轨迹
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/home.svg" width="19" height="19" alt=""> 1. 首页：课程封面、标签搜索与学习轨迹
 
 首页按「学习输入框 → 系列课程 → 学习项目 → 复习日历」的顺序排列，干净直观：
 
@@ -45,18 +45,18 @@
 - **节点线性轴**：有提问的项目卡片底部有一条「学习轨迹」线，每个圆点代表一轮提问。鼠标指到节点，就能弹出这一轮的问题原文和回答要点；点一下直接跳到那一轮。
 
 <p align="center">
-  <img src="docs/images/home.png" width="88%" alt="首页总览" />
+  <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/images/home.png" width="88%" alt="首页总览" />
   <br />
   <sub>图 1 · 首页全景：系列课程封面、标签筛选、学习轨迹节点轴与底部复习日历</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/timeline.png" width="82%" alt="节点轨迹悬停详情" />
+  <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/images/timeline.png" width="82%" alt="节点轨迹悬停详情" />
   <br />
   <sub>图 2 · 鼠标指到轨迹节点，弹出这一轮的问题原文与回答要点</sub>
 </p>
 
-### <img src="docs/icons/chat.svg" width="19" height="19" alt=""> 2. 边讲边画图的学习页
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/chat.svg" width="19" height="19" alt=""> 2. 边讲边画图的学习页
 
 学习页是这个小产品最核心、也最特别的地方：
 
@@ -65,7 +65,7 @@
 - **哪里不懂点哪里**：用鼠标选中一段文字，就能在旁边挂一张备注卡片继续追问，备注还能展开成独立的一页。
 - **复述检验**：光看懂了不算真懂。点回答右上角的复述图标，用自己的话讲一遍，AI 会把你讲的画出来，帮你对比改对。
 
-### <img src="docs/icons/mindmap.svg" width="19" height="19" alt=""> 3. 课程思维导图：自动梳理每门课的知识脉络
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/mindmap.svg" width="19" height="19" alt=""> 3. 课程思维导图：自动梳理每门课的知识脉络
 
 顶栏点「**思维模型**」，会进入一个专门的思维导图页面，**每个系列课程对应一张思维导图**（即使你一张收藏图都没存过，这里也照样有内容）：
 
@@ -74,12 +74,12 @@
 - **可交互、可下载**：支持点击节点展开/收起分支、拖动平移、滚轮缩放，也可以下载成高清矢量 SVG 文件。页面下方仍保留你在复述页手动收藏的模型图。
 
 <p align="center">
-  <img src="docs/images/mindmap.png" width="88%" alt="课程思维导图" />
+  <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/images/mindmap.png" width="88%" alt="课程思维导图" />
   <br />
   <sub>图 3 · AI 总结后的课程思维导图：彩色主干分支，支持折叠展开与平移缩放</sub>
 </p>
 
-### <img src="docs/icons/cpu.svg" width="19" height="19" alt=""> 4. 多模型 API 自由配置，快慢分工
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/cpu.svg" width="19" height="19" alt=""> 4. 多模型 API 自由配置，快慢分工
 
 顶栏点「**模型 API**」，可以管理多个模型接口，内置了常见服务商的预设：
 
@@ -101,18 +101,18 @@
 - **密钥安全**：API Key 只保存在服务器端的配置文件里，网页上只显示掩码（例如 `••••••••abcd`），不会写进前端代码。
 
 <p align="center">
-  <img src="docs/images/model-api.png" width="88%" alt="模型 API 与在线型号选择" />
+  <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/images/model-api.png" width="88%" alt="模型 API 与在线型号选择" />
   <br />
   <sub>图 4 · 从服务商在线拉取真实型号列表，完整名称一键点选</sub>
 </p>
 
-### <img src="docs/icons/calendar.svg" width="19" height="19" alt=""> 5. 复习日历、导出与多端同步
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/calendar.svg" width="19" height="19" alt=""> 5. 复习日历、导出与多端同步
 
 - **间隔重复复习**：复述过的问答会自动进入复习计划，也可以在学习页右上角 `⋯` 菜单手动加入。首页底部的复习日历有近 5 周打卡热力图和未来 7 天预报；点「开始今日复习」会按顺序刷题，打完分（没记住 / 有点模糊 / 记住了）自动跳下一题。
 - **一键导出**：学习页 `⋯` 菜单支持导出 **Markdown**（含内嵌图和步骤文字）、**PDF**（矢量文字，方便打印）和 **高清长图 PNG**（自动把分步图展开完整）。
 - **安装到设备（PWA）**：支持把网页安装成桌面应用（电脑 Chrome/Edge 点地址栏的安装图标，或手机浏览器「添加到主屏幕」）。
 
-### <img src="docs/icons/palette.svg" width="19" height="19" alt=""> 6. 风格设置：一键换肤，全设备统一
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/palette.svg" width="19" height="19" alt=""> 6. 风格设置：一键换肤，全设备统一
 
 首页右上角点「**设置** → **风格设置**」，一共 **25 款主题**任你挑：
 
@@ -123,16 +123,16 @@
 点一下卡片立刻全站换肤（首页、学习页、弹窗都生效），并保存在服务端，换台设备打开也是你喜欢的样子。
 
 <p align="center">
-  <img src="docs/images/themes.png" width="88%" alt="风格设置" />
+  <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/images/themes.png" width="88%" alt="风格设置" />
   <br />
   <sub>图 5 · 风格设置：迷你配色预览卡片，点击即换肤并同步所有设备</sub>
 </p>
 
 ---
 
-## <img src="docs/icons/compass.svg" width="22" height="22" alt=""> 快速上手
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/compass.svg" width="22" height="22" alt=""> 快速上手
 
-### <img src="docs/icons/box.svg" width="19" height="19" alt=""> 你需要准备什么
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/box.svg" width="19" height="19" alt=""> 你需要准备什么
 
 1. **Node.js 版本 ≥ 22.13**（推荐 Node 24 或更新版本）。本项目使用 Node 自带的 `node:sqlite` 模块做数据索引，旧版本 Node 没有这个内置模块。
 2. **一种模型来源**（二选一即可）：
@@ -142,7 +142,7 @@
 > [!TIP]
 > **Windows 用户图省事**：直接用下面的「一键安装」脚本即可。它会自动检测并补齐 Node 和 Claude Code 运行环境，不需要管理员权限。
 
-### <img src="docs/icons/sparkles.svg" width="19" height="19" alt=""> 方式一：Windows 一键安装（最省事）
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/sparkles.svg" width="19" height="19" alt=""> 方式一：Windows 一键安装（最省事）
 
 1. 把本仓库下载或克隆到电脑上的一个文件夹（建议纯英文路径）。
 2. 双击根目录的 `安装并启动.cmd`：
@@ -150,7 +150,7 @@
    - 首次运行会自动生成局域网/公网访问密码，保存在 `data/remote-access.json`。
    - 装好后桌面会有「Vibe Learning」快捷方式，浏览器自动打开 `http://127.0.0.1:4178/`。
 
-### <img src="docs/icons/folder.svg" width="19" height="19" alt=""> 方式二：手动运行（所有系统通用）
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/folder.svg" width="19" height="19" alt=""> 方式二：手动运行（所有系统通用）
 
 ```bash
 git clone https://github.com/godless11/vibe-learning-platform.git
@@ -173,7 +173,7 @@ npm run setup           # 重新做桌面快捷方式等初始化设置
 
 ---
 
-## <img src="docs/icons/key.svg" width="22" height="22" alt=""> 怎么配置模型
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/key.svg" width="22" height="22" alt=""> 怎么配置模型
 
 首次打开默认走「本机 Kimi Code 登录」通道。如果你想加自己的云端 API Key，点首页「**模型 API**」→「**+ 添加模型 API**」，按下面三步填：
 
@@ -194,7 +194,7 @@ npm run setup           # 重新做桌面快捷方式等初始化设置
 
 ---
 
-## <img src="docs/icons/globe.svg" width="22" height="22" alt=""> 跨设备与公网访问
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/globe.svg" width="22" height="22" alt=""> 跨设备与公网访问
 
 服务默认同时监听本机回环地址和局域网地址，非本机访问会要求输入访问密码。三种场景这样选：
 
@@ -207,15 +207,15 @@ npm run setup           # 重新做桌面快捷方式等初始化设置
 > [!IMPORTANT]
 > **跨设备使用的前提**：运行服务的这台电脑必须保持**开机、联网、不睡眠**（屏幕熄灭不影响）。Windows 可以在电源设置里把「接通电源时睡眠」设为「从不」。
 
-### <img src="docs/icons/shield.svg" width="19" height="19" alt=""> 设置访问密码
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/shield.svg" width="19" height="19" alt=""> 设置访问密码
 
 首次启动时，服务会自动生成一个随机密码，写进 `<数据目录>/remote-access.json`，并打印在启动日志里。想换成好记的密码，直接编辑这个文件里的 `password` 保存即可（立即生效，不用重启服务）。如果你用一键脚本安装，数据目录就是程序目录下的 `data/` 文件夹。
 
-### <img src="docs/icons/globe.svg" width="19" height="19" alt=""> 局域网打不开怎么办？
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/globe.svg" width="19" height="19" alt=""> 局域网打不开怎么办？
 
 Windows 防火墙第一次可能拦住局域网访问。仓库根目录准备了一键放行脚本 `局域网直连-防火墙放行.cmd`，请在它上面右键，选择「**以管理员身份运行**」一次即可。
 
-### <img src="docs/icons/earth.svg" width="19" height="19" alt=""> 外网访问：内网穿透怎么配
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/earth.svg" width="19" height="19" alt=""> 外网访问：内网穿透怎么配
 
 仓库已经内置了两个穿透守护脚本（放在 `scripts/` 目录下）：
 
@@ -230,7 +230,7 @@ Windows 防火墙第一次可能拦住局域网访问。仓库根目录准备了
 
 ---
 
-## <img src="docs/icons/shield.svg" width="22" height="22" alt=""> 数据存放与隐私安全
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/shield.svg" width="22" height="22" alt=""> 数据存放与隐私安全
 
 所有学习数据都留在你自己机器上，默认存放在**程序目录下的 `data/` 文件夹**（已被 `.gitignore` 忽略，不会被 git 提交）。也可以通过环境变量 `VIBE_LEARNING_HOME` 或 `local-config.json` 里的 `dataDir` 指定到其他磁盘。
 
@@ -250,7 +250,7 @@ Windows 防火墙第一次可能拦住局域网访问。仓库根目录准备了
 
 ---
 
-## <img src="docs/icons/folder.svg" width="22" height="22" alt=""> 项目结构与开发测试
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/folder.svg" width="22" height="22" alt=""> 项目结构与开发测试
 
 这是一个**后端零第三方 npm 依赖**的纯 Node 原生 HTTP 服务，前后端都在仓库里，没有复杂构建步骤：
 
@@ -267,7 +267,7 @@ Windows 防火墙第一次可能拦住局域网访问。仓库根目录准备了
 | `check.mjs` | 项目自带的排版与交互检查脚本（会启动无头 Chrome 点一遍所有交互） |
 | `e2e.mjs` | 端到端测试：模拟首页输入问题 → 等回答画完 → 截图 |
 
-### <img src="docs/icons/flask.svg" width="19" height="19" alt=""> 跑测试与检查
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/flask.svg" width="19" height="19" alt=""> 跑测试与检查
 
 ```bash
 # 1. 排版与交互检查（需要用 Chrome，找不到时用环境变量 CHROME 指定路径）
@@ -279,7 +279,7 @@ node e2e.mjs http://127.0.0.1:4178 "什么是递归？" ./tmp-shots 220
 
 ---
 
-## <img src="docs/icons/help.svg" width="22" height="22" alt=""> 常见问题
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/help.svg" width="22" height="22" alt=""> 常见问题
 
 <details>
 <summary><b>Q1：一运行就报 No such built-in module: node:sqlite？</b></summary>
@@ -323,14 +323,14 @@ node e2e.mjs http://127.0.0.1:4178 "什么是递归？" ./tmp-shots 220
 
 ---
 
-## <img src="docs/icons/heart.svg" width="22" height="22" alt=""> 开源与致谢
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/heart.svg" width="22" height="22" alt=""> 开源与致谢
 
 - 本项目基于 **[Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning)** 二次开发，遵循 **MIT 开源许可证**（原版权声明保留在 `LICENSE` 中）。原版提出的「AI 边讲边画图、分步翻页、复述检验」设计理念是整个产品的灵魂。
 - 主题配色参考了 Claude Code 官方终端主题和 Hermes Agent 的开源主题预设。Claude Code、Hermes 及相关商标归各自所有者所有，本项目仅为学习与个人使用提供相近的视觉风格。
 
 ---
 
-## <img src="docs/icons/earth.svg" width="22" height="22" alt=""> English Summary
+## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/earth.svg" width="22" height="22" alt=""> English Summary
 
 **Vibe Learning** is a self-hosted, cross-device personal learning platform forked from [Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning) (MIT).
 
