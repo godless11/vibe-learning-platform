@@ -1,0 +1,62 @@
+.vl-wrap{position:relative;display:inline-flex;margin-left:6px}
+.vl-menu{position:fixed;top:62px;right:max(20px,calc((100vw - 1500px)/2 + 24px));z-index:900;width:248px;background:var(--sheet);color:var(--ink);border:1px solid var(--rule);border-radius:14px;box-shadow:0 14px 44px rgba(20,26,40,.14);padding:6px;font:13.5px/1.5 var(--f-body)}
+.vl-menu[hidden]{display:none!important}
+.vl-menu button,.vl-menu a{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--ink);font:inherit;font-size:13.5px}
+.vl-menu button:hover{background:color-mix(in srgb,var(--ink) 5%,var(--sheet))}
+.vl-menu .sep{height:1px;background:var(--rule);margin:5px 8px}
+.vl-menu .sub{font-size:11.5px;color:var(--ink-3)}
+
+.composer-in .vl-comp-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px}
+.vl-fast-btn{white-space:nowrap;flex:none;border:1px solid var(--rule);background:var(--sheet);color:var(--ink-2);border-radius:99px;padding:3px 11px;font-size:12px;cursor:pointer;font-family:var(--f-body)}
+.vl-fast-btn.on{border-color:color-mix(in srgb,var(--accent) 45%,var(--rule));background:color-mix(in srgb,var(--accent) 10%,var(--sheet));color:var(--accent);font-weight:600}
+.vl-model-pill{border:0;background:none;color:var(--ink-3);font-size:12px;cursor:pointer;font-family:var(--f-body);max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;border-radius:6px}
+.vl-model-pill:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+
+.vl-review-dock{margin:0 auto 22px;max-width:720px;background:color-mix(in srgb,var(--accent) 7%,var(--sheet));border:1px solid color-mix(in srgb,var(--accent) 20%,var(--rule));border-radius:16px;padding:14px 18px;font-family:var(--f-body);display:flex;flex-direction:column;gap:10px}
+.vl-review-dock .vl-rev-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+.vl-review-dock .ops{display:flex;gap:9px;flex-wrap:wrap}
+.vl-review-dock button{border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:10px;padding:8px 16px;font-size:13.5px;font-family:var(--f-body);cursor:pointer}
+.vl-review-dock button:hover{border-color:var(--accent)}
+.vl-review-dock button[data-grade="good"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.vl-review-dock .done-msg{font-weight:600;color:var(--accent)}
+
+/* 导出长图与打印时的干净版式：白底黑字、隐藏交互控件 */
+html.vl-export{--paper:#FFFFFF!important;--sheet:#FFFFFF!important;--ink:#16202B!important;--ink-2:#465363!important;--rule:#DCE1E7!important;background:#fff!important}
+html.vl-export .composer,html.vl-export .selbar,html.vl-export .cpop,html.vl-export .toast,html.vl-export .vid,html.vl-export .vl-review-dock{display:none!important}
+html.vl-export .top .btn{display:none!important}
+html.vl-export .scroll{overflow:visible!important;height:auto!important}
+html.vl-export .app{height:auto!important;display:block!important}
+html.vl-export .grid{max-width:1060px;margin:0 auto;padding:20px 24px}
+
+@media print{
+  .composer,.selbar,.cpop,.toast,.vid,.vl-review-dock,.vl-wrap{display:none!important}
+  html,body{--paper:#FFFFFF!important;--sheet:#FFFFFF!important;--ink:#16202B!important;background:#fff!important;color:#16202B!important}
+  .app{height:auto!important;display:block!important}
+  .scroll{overflow:visible!important;height:auto!important}
+  .qa{break-inside:avoid-page}
+}
+
+.vl-model-bar{flex-direction:column;align-items:stretch;gap:4px}
+.vl-sel-row{display:flex;align-items:center;gap:8px}
+.vl-model-sel{flex:1;min-width:0;padding:5px 10px;border:1px solid var(--rule);border-radius:9px;background:var(--sheet);color:var(--ink);font-size:12.5px;font-family:var(--f-body);cursor:pointer}
+.vl-model-sel:focus{outline:none;border-color:var(--accent)}
+.vl-cfg-btn{flex:none;padding:5px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--sheet);color:var(--ink-2);font-size:12px;cursor:pointer;font-family:var(--f-body)}
+.vl-cfg-btn:hover{border-color:var(--accent);color:var(--accent)}
+.vl-model-full{font-size:11.5px;color:var(--ink-3);line-height:1.4;word-break:break-all;padding-left:2px}
+html.vl-export .vl-model-bar{display:none!important}
+@media print{.vl-model-bar{display:none!important}}
+.composer .ask-row{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 10px 8px 14px}
+.composer .ask-row #ask-input{width:100%;flex:none}
+.vl-inbox-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:0}
+.vl-in-left{display:flex;align-items:center;gap:6px}
+.vl-gear-btn{border:0;background:none;color:var(--ink-3);cursor:pointer;padding:5px;border-radius:8px;display:grid;place-items:center}
+.vl-gear-btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.vl-in-right{display:flex;align-items:center;gap:8px}
+.vl-in-right .vl-model-sel{width:auto;max-width:min(340px,55vw);padding:5px 4px;border:0;background:transparent;color:var(--ink);font-size:13px;font-weight:600;font-family:var(--f-body);cursor:pointer}
+.vl-in-right .vl-model-sel:focus{outline:none;box-shadow:none}
+.composer .ask-row #ask-input:placeholder-shown ~ .vl-inbox-bar #btn-send{background:color-mix(in srgb,var(--ink-3) 28%,var(--paper));color:var(--sheet)}
+.vl-in-right .send{width:32px;height:32px}
+html.vl-export .vl-inbox-bar{display:none!important}
+.vl-in-right .vl-model-sel{max-width:min(440px,62vw)}
+.vl-in-right{gap:4px}
+.vl-in-right .vl-model-sel{max-width:62vw;padding:4px 2px 4px 4px}

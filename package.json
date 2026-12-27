@@ -1,0 +1,24 @@
+{
+  "name": "vibe-learning-platform",
+  "version": "2.0.0",
+  "description": "边讲边画图的个人跨设备学习平台：多模型 API、系列课程思维导图、复习日历、全文检索与多主题皮肤（基于 Tasihi89/vibe-learning 二次开发）",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tasihi89/vibe-learning.git"
+  },
+  "bin": {
+    "vibe-learning": "serve.mjs"
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "stop": "node serve.mjs stop",
+    "setup": "node setup.mjs",
+    "check": "node check.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

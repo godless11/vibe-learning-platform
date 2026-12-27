@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<title>Vibe Learning</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F5F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="学习台">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="stylesheet" href="/_vendor/katex/katex.min.css">
+<link rel="stylesheet" href="/static/models-modal.css">
+<link rel="stylesheet" href="/static/mindmap.css">
+<link rel="stylesheet" href="/static/settings-modal.css">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F6F5F1;
+  --surface: #FFFFFF;
+  --surface-2: #F0EFE9;
+  --ink: #1B1E26;
+  --ink-2: #4B5263;
+  --muted: #7C8392;
+  --line: rgba(24, 28, 40, .08);
+  --line-strong: rgba(24, 28, 40, .14);
+  --accent: #2B4BD8;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #EBEFFD;
+  --ok: #16784C;
+  --shadow-sm: 0 1px 2px rgba(20,24,35,.03), 0 2px 8px rgba(20,24,35,.03);
+  --shadow-md: 0 4px 14px rgba(20,24,35,.05), 0 16px 40px rgba(20,24,35,.07);
+  --shadow-lg: 0 20px 60px rgba(20,24,35,.14);
+  --f-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --f-serif: Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-lg: 20px;
+  --r-md: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101318; --surface: #171B23; --surface-2: #20252F;
+    --ink: #ECEEF2; --ink-2: #B0B7C4; --muted: #7D8696;
+    --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.14);
+    --accent: #7B95FF; --accent-ink: #0F1320; --accent-soft: rgba(123,149,255,.14);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.25); --shadow-md: 0 8px 28px rgba(0,0,0,.32); --shadow-lg: 0 24px 70px rgba(0,0,0,.5);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.65 var(--f-body); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+
+/* 顶栏 */
+.topbar { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.topbar-in { max-width: 1180px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-logo { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--ink); color: var(--bg); flex: none; }
+.brand-name { font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+.brand-sub { font-size: 12px; color: var(--muted); padding-left: 11px; border-left: 1px solid var(--line-strong); }
+.nav-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nav-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.nav-btn:hover { border-color: var(--line-strong); color: var(--ink); transform: translateY(-1px); }
+.nav-btn .badge { background: var(--accent); color: #fff; font-size: 11px; line-height: 17px; min-width: 18px; padding: 0 5px; border-radius: 99px; text-align: center; font-weight: 600; }
+.badge:empty { display: none; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px 100px; }
+
+/* 首屏 Hero */
+.hero { padding: 58px 0 34px; text-align: center; max-width: 760px; margin: 0 auto; }
+.eyebrow { font: 500 12px/1 var(--f-serif); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; margin-bottom: 16px; }
+.hero h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 38px); font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+.hero .lead { margin: 0 0 28px; color: var(--muted); font-size: 15px; }
+.ask-box { display: flex; align-items: flex-end; gap: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 20px; padding: 12px 12px 12px 20px; box-shadow: var(--shadow-md); transition: border-color .18s, box-shadow .18s; text-align: left; }
+.ask-box:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), var(--shadow-md); }
+#q { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; font-size: 16.5px; line-height: 1.55; padding: 8px 0; min-height: 44px; max-height: 180px; }
+#q:focus { outline: none; }
+.send { flex: none; width: 42px; height: 42px; border-radius: 13px; border: 0; display: grid; place-items: center; background: var(--ink); color: var(--bg); cursor: pointer; transition: transform .12s, background .15s; }
+.send:hover { background: var(--accent); color: #fff; }
+.send:active { transform: scale(.95); }
+.send:disabled, #q:placeholder-shown ~ .send { background: var(--surface-2); color: var(--muted); cursor: default; }
+.starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.starters button { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13px; cursor: pointer; }
+.starters button:hover { border-color: var(--accent); color: var(--accent); }
+.status { text-align: center; color: var(--accent); font-size: 13px; margin: 10px 0 0; }
+
+/* 区块标题 */
+.sec { margin-top: 44px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.sec-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+.sec-count { font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--surface-2); padding: 1px 9px; border-radius: 99px; }
+.sec-link { font-size: 13px; color: var(--accent); cursor: pointer; border: 0; background: none; padding: 4px 6px; border-radius: 8px; }
+.sec-link:hover { background: var(--accent-soft); }
+
+/* 复习日历 */
+.review-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px 28px; box-shadow: var(--shadow-sm); display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 28px; align-items: start; }
+.rev-stats { display: flex; gap: 24px; margin-bottom: 16px; }
+.rev-num { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+.rev-num small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 5px; }
+.rev-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.heat-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.heatmap { display: grid; grid-template-columns: repeat(7, 13px); grid-auto-rows: 13px; gap: 4px; }
+.hm-cell { width: 13px; height: 13px; border-radius: 3.5px; background: var(--surface-2); }
+.hm-1 { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); }
+.hm-2 { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.hm-3 { background: var(--accent); }
+.heat-lbl { font-size: 12px; color: var(--muted); }
+.forecast { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+.fc-pill { font-size: 11.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 3px 8px; }
+.fc-pill b { color: var(--ink); font-weight: 600; }
+.rev-due-list { display: flex; flex-direction: column; gap: 8px; }
+.rev-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13.5px; }
+.rev-item .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.rev-item .p { font-size: 12px; color: var(--muted); flex: none; }
+.rev-empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+
+/* 系列课程封面卡片 */
+.course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.course-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-sm); transition: transform .2s, box-shadow .2s, border-color .2s; position: relative; }
+.course-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--line-strong); }
+.cover-wrap { position: relative; aspect-ratio: 1280 / 560; background: #1E2A52; overflow: hidden; }
+.cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.course-card:hover .cover-wrap img { transform: scale(1.04); }
+.cover-tag { position: absolute; left: 14px; bottom: 12px; font: 500 11px/1 var(--f-serif); letter-spacing: .14em; color: rgba(255,255,255,.88); background: rgba(15,20,30,.32); backdrop-filter: blur(6px); padding: 6px 10px; border-radius: 99px; }
+.cover-edit { position: absolute; right: 12px; top: 12px; border: 0; border-radius: 9px; background: rgba(15,20,30,.38); backdrop-filter: blur(6px); color: #fff; font-size: 12px; padding: 5px 10px; cursor: pointer; opacity: 0; transition: opacity .18s; }
+.course-card:hover .cover-edit, .cover-edit:focus-visible { opacity: 1; }
+.course-body { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.course-body h3 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.4; }
+.course-body p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.course-foot { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.progress { height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+.progress i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 工具条：搜索、筛选 */
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.search-box { flex: 1; min-width: 240px; display: flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; }
+.search-box:focus-within { border-color: var(--accent); }
+.search-box svg { color: var(--muted); flex: none; }
+.search-box input { flex: 1; border: 0; background: none; outline: none; font-size: 14px; min-width: 0; }
+.search-box input::placeholder { color: var(--muted); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.chip { padding: 5px 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 12.5px; cursor: pointer; transition: all .14s; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* 学习项目卡片 */
+.proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.proj-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 18px 20px 15px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 9px; position: relative; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.proj-card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.proj-card.pinned { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.proj-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.proj-title { font-size: 16px; font-weight: 650; line-height: 1.45; letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.icon-btn { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 6px; line-height: 1; flex: none; }
+.icon-btn:hover { color: var(--ink); background: var(--surface-2); }
+.icon-btn.on { color: var(--accent); }
+.proj-desc { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.6; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; flex: 1; min-height: 40px; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-pill { font-size: 11.5px; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
+.tag-pill:hover { text-decoration: underline; }
+.proj-foot { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); padding-top: 4px; border-top: 1px dashed var(--line); margin-top: 2px; }
+.proj-ops { display: flex; gap: 8px; align-items: center; }
+.proj-ops button { border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 2px 4px; border-radius: 5px; }
+.proj-ops button:hover { color: var(--ink); background: var(--surface-2); }
+.pdel.arm { color: #D13B32 !important; font-weight: 600; }
+.empty-hint { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 36px 0; font-size: 14px; }
+
+/* 搜索结果中的问答摘要 */
+.match-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 20px; overflow: hidden; }
+.match-item { display: block; padding: 13px 18px; border-bottom: 1px solid var(--line); font-size: 13px; transition: background .12s; }
+.match-item:last-child { border-bottom: 0; }
+.match-item:hover { background: var(--surface-2); }
+.match-item .mq { font-weight: 600; margin-bottom: 3px; }
+.match-item .ms { color: var(--ink-2); line-height: 1.6; }
+.match-item mark, .proj-card mark { background: #FFF0B3; color: inherit; border-radius: 3px; padding: 0 2px; }
+
+/* 思维模型 */
+.mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.model-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); transition: box-shadow .15s, transform .15s; }
+.model-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.model-card b { font-size: 14.5px; }
+.model-card span { color: var(--muted); font-size: 12px; }
+.dw svg { display: block; width: 100%; height: auto; max-height: 280px; overflow: visible; fill: var(--ink); font-family: var(--f-body); font-size: 14px; }
+
+/* 课程详情页 */
+.course-hero { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; display: block; box-shadow: var(--shadow-sm); }
+.course-hero-img { width: 100%; aspect-ratio: 1280 / 560; background: #112b37; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.course-hero-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.course-hero-body { padding: 30px 32px; display: flex; flex-direction: column; gap: 10px; }
+.course-hero-body h1 { margin: 4px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
+.course-hero-body p { margin: 0; color: var(--muted); font-size: 14px; }
+.course-hero-ops { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.btn-primary { padding: 9px 18px; border-radius: 11px; border: 0; background: var(--ink); color: var(--bg); font-size: 13.5px; cursor: pointer; }
+.btn-primary:hover { background: var(--accent); color: #fff; }
+.btn-ghost { padding: 9px 16px; border-radius: 11px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 13.5px; cursor: pointer; }
+.add-lesson { margin-top: 22px; display: flex; gap: 10px; background: var(--surface); padding: 12px 12px 12px 18px; border-radius: 16px; border: 1px solid var(--line); }
+.add-lesson input { flex: 1; border: 0; background: none; outline: none; font-size: 14.5px; }
+.assign-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.assign-row select { padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-family: inherit; }
+
+/* 弹窗（课程/标签） */
+.p-modal { position: fixed; inset: 0; z-index: 1100; background: rgba(18,22,32,.4); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; }
+.p-modal[hidden] { display: none !important; }
+.p-box { background: var(--surface); width: min(520px, 100%); max-height: 90vh; overflow-y: auto; border-radius: 22px; box-shadow: var(--shadow-lg); padding: 26px 28px; }
+.p-box h3 { margin: 0 0 18px; font-size: 19px; font-weight: 650; }
+.f-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; color: var(--ink-2); }
+.f-row input, .f-row textarea, .f-row select { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--ink); font-family: inherit; font-size: 14px; }
+.f-row input:focus, .f-row select:focus { outline: none; border-color: var(--accent); }
+.cover-preview { aspect-ratio: 1280/560; border-radius: 12px; overflow: hidden; background: var(--surface-2); margin-bottom: 10px; }
+.cover-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-ops { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.p-ops { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1500; background: #1B1E26; color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 13.5px; box-shadow: var(--shadow-lg); }
+
+@media (max-width: 860px) {
+  .topbar-in { padding: 11px 16px; flex-wrap: wrap; }
+  .brand-sub { display: none; }
+  .wrap { padding: 0 16px 80px; }
+  .hero { padding: 36px 0 24px; }
+  .review-card { grid-template-columns: 1fr; padding: 20px; gap: 18px; }
+  .course-hero { grid-template-columns: 1fr; }
+  .course-hero-body { padding: 22px; }
+  .course-grid { grid-template-columns: 1fr; }
+  .course-hero-img { aspect-ratio: 1280 / 560; }
+}
+</style>
+<link rel="stylesheet" href="/static/themes.css">
+<script src="/static/themes.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/" id="brand-link">
+      <span class="brand-logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V7a2 2 0 0 1 2-2h5v14H6a2 2 0 0 0-2 2zM20 19V7a2 2 0 0 0-2-2h-5v14h5a2 2 0 0 1 2 2z"/></svg></span>
+      <span class="brand-name">Vibe Learning</span>
+      <span class="brand-sub">个人跨设备学习台</span>
+    </a>
+    <nav class="nav-ops" id="nav-ops">
+      <button type="button" class="nav-btn" id="btn-review">复习日历 <span class="badge" id="rev-badge"></span></button>
+      <button type="button" class="nav-btn" id="btn-go-models">思维模型</button>
+      <button type="button" class="nav-btn" id="btn-install" hidden>安装到设备</button>
+      <button type="button" class="nav-btn" id="btn-new-course">新建课程</button>
+      <button type="button" class="nav-btn" id="btn-open-models" title="配置不同云端模型 API">模型 API</button>
+      <button type="button" class="nav-btn" id="btn-open-settings" title="风格设置与偏好"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>设置</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main-wrap">
+  <section class="hero" id="hero">
+    <div class="eyebrow">LEARN · DRAW · UNDERSTAND</div>
+    <h1>今天想弄懂什么？</h1>
+    <p class="lead">写下一句好奇的话，AI 边讲边为你画一张图；学过的东西自动进入复习日历。</p>
+    <form class="ask-box" id="new">
+      <label for="q" hidden>想学什么</label>
+      <textarea id="q" rows="1" placeholder="例如：大模型是怎么一个词一个词生成回答的？" autofocus></textarea>
+      <button type="submit" class="send" id="go" title="开始（Enter）" aria-label="开始"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+    </form>
+    <div class="starters" id="starters" hidden></div>
+    <p class="status" id="status" hidden></p>
+  </section>
+
+  <div id="main-view">
+
+    <section class="sec" id="courses-section">
+      <div class="sec-head"><h2 class="sec-title">系列课程 <span class="sec-count" id="course-count-pill">0</span></h2><button type="button" class="sec-link" id="btn-new-course-2">+ 新建课程</button></div>
+      <div class="course-grid" id="course-grid"></div>
+    </section>
+
+    <section class="sec" id="projects-section">
+      <div class="sec-head"><h2 class="sec-title">学习项目 <span class="sec-count" id="proj-count-pill">0</span></h2></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" type="search" placeholder="搜索所有项目、问题、讲解正文…（支持空格分词）" autocomplete="off">
+        </div>
+        <button type="button" class="chip" id="chip-pinned">★ 只看置顶</button>
+      </div>
+      <div class="chip-row" id="tag-chips"></div>
+      <div class="match-box" id="search-matches" hidden></div>
+      <div id="projects"><div class="proj-grid" id="list"></div></div>
+    </section>
+
+
+
+    <section class="sec" id="review-section">
+      <div class="sec-head"><h2 class="sec-title">复习日历 <span class="sec-count" id="review-count-pill">0 题待复习</span></h2><button type="button" class="sec-link" id="btn-start-review">开始今日复习 →</button></div>
+      <div class="review-card" id="review-card"></div>
+    </section>
+  </div>
+
+  <div id="models-view" hidden>
+    <div class="sec-head" style="margin-top:26px"><a class="nav-btn" href="/" id="mm-back-link">← 返回首页</a></div>
+    <div class="mm-page-head">
+      <div><span class="eyebrow" style="margin:0">MIND MAPS</span><h2>系列课程思维模型</h2><p>每个系列课程的知识脉络思维导图：默认按真实学习内容即时成图，也可让 AI 提炼核心概念结构。</p></div>
+      <div class="mm-head-ops"><button type="button" class="btn-ghost" id="mm-gen-all">一键 AI 总结全部课程</button></div>
+    </div>
+    <div class="mm-grid" id="mm-course-grid"></div>
+    <section class="sec"><div class="sec-head"><h2 class="sec-title">我收藏的模型图</h2></div><div class="mlist" id="saved-models-list"></div></section>
+  </div>
+  <div id="course-view" hidden>
+    <div class="sec-head" style="margin-top:26px"><a class="nav-btn" href="/">← 返回首页</a></div>
+    <div id="course-detail"></div>
+  </div>
+</main>
+
+<!-- 课程编辑弹窗 -->
+<div class="p-modal" id="course-modal" hidden>
+  <div class="p-box">
+    <h3 id="cm-title">新建系列课程</h3>
+    <div class="f-row">课程封面图片预览<div class="cover-preview"><img id="cm-preview" alt="课程封面预览"></div></div>
+    <div class="cover-ops">
+      <label class="nav-btn" style="cursor:pointer">上传封面图片<input type="file" id="cm-file" accept="image/*" hidden></label>
+      <button type="button" class="nav-btn" id="cm-shuffle">换一张插画封面</button>
+    </div>
+    <label class="f-row">课程名称<input id="cm-name" maxlength="80" placeholder="例如：人工智能底层逻辑"></label>
+    <label class="f-row">一句话介绍<textarea id="cm-desc" rows="2" maxlength="300" placeholder="这门课带你看懂什么"></textarea></label>
+    <label class="f-row">作者 / 来源备注<input id="cm-teacher" maxlength="80" placeholder="可留空"></label>
+    <label class="f-row">封面图片链接（可选，填了就用外链图片）<input id="cm-cover-url" placeholder="https://... 或 /covers/..."></label>
+    <div class="p-ops"><button type="button" class="btn-ghost" id="cm-cancel">取消</button><button type="button" class="btn-primary" id="cm-save">保存课程</button></div>
+  </div>
+</div>
+
+<!-- 项目标签与归类弹窗 -->
+<div class="p-modal" id="meta-modal" hidden>
+  <div class="p-box">
+    <h3>整理学习项目</h3>
+    <label class="f-row">标签（用逗号分隔，例如：AI, 编程, 基础）<input id="mm-tags" placeholder="输入标签"></label>
+    <label class="f-row">归入系列课程<select id="mm-course"><option value="">不归入课程（独立项目）</option></select></label>
+    <label class="f-row" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="mm-pin" style="width:auto"> 置顶显示在列表前面</label>
+    <div class="p-ops"><button type="button" class="btn-ghost" id="meta-cancel">取消</button><button type="button" class="btn-primary" id="meta-save">保存</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/_vendor/purify.min.js"></script>
+<script src="/static/models-modal.js"></script>
+<script src="/static/mindmap.js"></script>
+<script src="/static/settings-modal.js"></script>
+<script type="application/json" id="home-data">__HOME_JSON__</script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let data = { topics: [], models: [], courses: [], review: null, meta: {}, page: 0 };
+  try { data = JSON.parse($('home-data').textContent); } catch { /* ignore */ }
+
+  const ui = { q: '', tag: '', pinnedOnly: false, searchSlugs: null, searchMatches: [] };
+  let searchTimer = 0;
+
+  function ago(iso) {
+    const t = Date.parse(iso);
+    if (!t) return '';
+    const s = (Date.now() - t) / 1000;
+    if (s < 60) return '刚刚';
+    if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+    if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
+    if (s < 2 * 86400) return '昨天';
+    const d = new Date(t);
+    return (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + ' 年 ') + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+  }
+  let toastTimer = 0;
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  // 分组：课程 + 独立项目
+  function grpOf(t) { return t.series || t.course; }
+  function courseGroups() {
+    const groups = new Map();
+    for (const c of data.courses || []) groups.set(c.id, { info: c, lessons: [] });
+    for (const t of data.topics || []) {
+      const g0 = grpOf(t);
+      if (!g0) continue;
+      const id = g0.id;
+      if (!groups.has(id)) groups.set(id, { info: { id, name: g0.name, teacher: g0.teacher || '', description: '', cover: '/api/cover/' + encodeURIComponent(id) + '.svg' }, lessons: [] });
+      groups.get(id).lessons.push(t);
+    }
+    for (const g of groups.values()) {
+      g.lessons.sort((a, b) => ((grpOf(a)?.no || 0) - (grpOf(b)?.no || 0)) || String(a.at).localeCompare(String(b.at)));
+      g.learned = g.lessons.filter((l) => (l.count || 0) > 0).length;
+      g.count = g.lessons.reduce((n, l) => n + (l.count || 0), 0);
+      g.lastAt = g.lessons.map((l) => l.at).filter(Boolean).sort().pop() || '';
+    }
+    const arr = [...groups.values()];
+    arr.sort((a, b) => (b.lessons.length > 0) - (a.lessons.length > 0) || String(b.lastAt).localeCompare(String(a.lastAt)));
+    return arr;
+  }
+
+  function renderCourses() {
+    const gs = courseGroups();
+    $('course-count-pill').textContent = gs.length;
+    $('courses-section').hidden = data.course ? true : false;
+    $('course-grid').innerHTML = gs.map((g) => {
+      const c = g.info;
+      const pct = g.lessons.length ? Math.round(g.learned / g.lessons.length * 100) : 0;
+      return `<div class="course-card"><a class="cover-wrap" href="/_course/${encodeURIComponent(c.id)}/" aria-label="${esc(c.name)}">` +
+        `<img src="${esc(c.cover || '/api/cover/' + encodeURIComponent(c.id) + '.svg')}" alt="${esc(c.name)}" loading="lazy" onerror="this.onerror=null;this.src='/api/cover/${encodeURIComponent(c.id)}.svg'">` +
+        `<span class="cover-tag">SERIES · 系列课程</span></a>` +
+        `<button type="button" class="cover-edit" data-edit-course="${esc(c.id)}">编辑</button>` +
+        `<div class="course-body"><a href="/_course/${encodeURIComponent(c.id)}/"><h3>${esc(c.name)}</h3><p>${esc(c.description || c.teacher || '点进去查看各集内容，边学边问。')}</p></a>` +
+        `<div class="course-foot"><span>${g.lessons.length} 集${g.count ? ' · ' + g.count + ' 个问题' : ''}</span><span>${g.learned && g.lessons.length ? '已学 ' + g.learned + '/' + g.lessons.length : ago(g.lastAt)}</span></div>` +
+        (g.lessons.length ? `<div class="progress"><i style="width:${pct}%"></i></div>` : '') +
+        `</div></div>`;
+    }).join('') || '<div class="empty-hint">还没有系列课程。点右上角「新建课程」把同一主题的多集内容收进一张封面卡片里。</div>';
+  }
+
+  function renderReview() {
+    const r = data.review || { dueCount: 0, due: [], history: [], forecast: [], total: 0 };
+    $('rev-badge').textContent = r.dueCount > 0 ? String(r.dueCount) : '';
+    $('review-count-pill').textContent = r.dueCount > 0 ? r.dueCount + ' 题待复习' : '今日已清完';
+    $('btn-start-review').hidden = !r.dueCount;
+    const hm = (r.history || []).map((h) => `<div class="hm-cell ${h.count >= 3 ? 'hm-3' : h.count === 2 ? 'hm-2' : h.count === 1 ? 'hm-1' : ''}" title="${esc(h.day)}：复习 ${h.count} 次"></div>`).join('');
+    const fc = (r.forecast || []).map((f) => `<span class="fc-pill"${f.count ? '' : ' style="opacity:.5"'}>${esc(f.label)} <b>${f.count}</b></span>`).join('');
+    const dueHtml = r.due.length
+      ? r.due.slice(0, 4).map((d) => `<a class="rev-item" href="/${encodeURIComponent(d.slug)}/#review=${encodeURIComponent(d.qa)}" data-rev-item><span class="t">${esc(d.title || '复习这条问答')}</span><span class="p">${esc(d.project)}</span></a>`).join('') +
+        (r.due.length > 4 ? `<div class="rev-empty" style="padding:0 2px">还有 ${r.due.length - 4} 题，点右上角「开始今日复习」按顺序刷完。</div>` : '')
+      : `<div class="rev-empty">暂无到期复习。复述过的回答会自动排入复习；也可在学习页右上角「工具」菜单里手动加入复习。</div>`;
+    $('review-card').innerHTML =
+      `<div><div class="rev-stats"><div><div class="rev-num">${r.dueCount}<small>题</small></div><div class="rev-lbl">现在到期</div></div><div><div class="rev-num">${r.total}<small>题</small></div><div class="rev-lbl">复习计划总数</div></div></div>` +
+      `<div class="heat-wrap"><div class="heatmap">${hm}</div><div class="heat-lbl">近 5 周复习打卡<br>颜色越深复习越多</div></div>` +
+      `<div class="forecast">${fc}</div></div><div class="rev-due-list">${dueHtml}</div>`;
+  }
+
+  function renderTags() {
+    const counts = new Map();
+    for (const t of data.topics || []) for (const tag of (t.tags || [])) counts.set(tag, (counts.get(tag) || 0) + 1);
+    let html = `<button type="button" class="chip ${!ui.tag ? 'on' : ''}" data-tag="">全部</button>`;
+    html += [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([tag, n]) => `<button type="button" class="chip ${ui.tag === tag ? 'on' : ''}" data-tag="${esc(tag)}"># ${esc(tag)} <span style="opacity:.6">${n}</span></button>`).join('');
+    $('tag-chips').innerHTML = html;
+    $('chip-pinned').classList.toggle('on', ui.pinnedOnly);
+  }
+
+  let delArm = null, delTimer = 0;
+  const deleting = new Set();
+  const delLabel = (slug) => (deleting.has(slug) ? '正在删' : delArm === slug ? '确认删除' : '删除');
+
+  function projCard(t) {
+    const tags = (t.tags || []).map((tag) => `<span class="tag-pill" data-tag="${esc(tag)}"># ${esc(tag)}</span>`).join('');
+    return `<div class="proj-card ${t.pinned ? 'pinned' : ''}">` +
+      `<div class="proj-top"><a class="proj-title" href="/${encodeURIComponent(t.slug)}/">${esc(t.title)}</a>` +
+      `<button type="button" class="icon-btn ${t.pinned ? 'on' : ''}" data-pin="${esc(t.slug)}" title="${t.pinned ? '取消置顶' : '置顶'}" aria-label="置顶">★</button></div>` +
+      `<a href="/${encodeURIComponent(t.slug)}/"><p class="proj-desc">${esc(t.last || t.scope || '点进去开始提问')}</p></a>` +
+      (tags ? `<div class="tag-list">${tags}</div>` : '') +
+      trajectoryHTML(t) +
+      `<div class="proj-foot"><span>${[t.count ? t.count + ' 个问题' : '', grpOf(t) ? '已归入课程' : '', t.preparing ? '准备中…' : '', ago(t.at)].filter(Boolean).join(' · ')}</span>` +
+      `<span class="proj-ops"><button type="button" data-edit-meta="${esc(t.slug)}">标签/归类</button><button type="button" class="pdel ${delArm === t.slug ? 'arm' : ''}" data-del="${esc(t.slug)}" ${deleting.has(t.slug) ? 'disabled' : ''}>${delLabel(t.slug)}</button></span></div></div>`;
+  }
+
+  function renderProjects() {
+    let list = (data.topics || []).slice();
+    if (ui.searchSlugs) {
+      const order = new Map(ui.searchSlugs.map((s, i) => [s, i]));
+      list = list.filter((t) => order.has(t.slug)).sort((a, b) => order.get(a.slug) - order.get(b.slug));
+    }
+    if (ui.tag) list = list.filter((t) => (t.tags || []).includes(ui.tag));
+    if (ui.pinnedOnly) list = list.filter((t) => t.pinned);
+    if (!ui.searchSlugs) list.sort((a, b) => (b.pinned - a.pinned) || String(b.at).localeCompare(String(a.at)));
+    $('proj-count-pill').textContent = list.length;
+    $('list').innerHTML = list.map(projCard).join('') || `<div class="empty-hint">${ui.q || ui.tag || ui.pinnedOnly ? '没有匹配筛选条件的学习项目。' : '还没有学习项目，在上面输入一句想学的话开始吧。'}</div>`;
+
+    const mb = $('search-matches');
+    if (ui.q && ui.searchMatches && ui.searchMatches.length) {
+      mb.hidden = false;
+      mb.innerHTML = `<div style="padding:10px 18px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)">正文/问题中匹配到的问答（点击直达）</div>` +
+        ui.searchMatches.map((m) => `<a class="match-item" href="/${encodeURIComponent(m.slug)}/#q=${encodeURIComponent(m.qaId)}"><div class="mq">${hl(m.q)}</div><div class="ms">${hl(m.snippet)}</div></a>`).join('');
+    } else mb.hidden = true;
+  }
+
+  function hl(text) {
+    const safe = esc(text);
+    const words = ui.q.split(/\s+/).filter(Boolean).slice(0, 6).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!words.length) return safe;
+    try { return safe.replace(new RegExp('(' + words.join('|') + ')', 'gi'), '<mark>$1</mark>'); } catch { return safe; }
+  }
+
+  function renderCourseView() {
+    const id = data.course;
+    const ls = (data.topics || []).filter((t) => grpOf(t) && grpOf(t).id === id).sort((a, b) => (grpOf(a).no || 0) - (grpOf(b).no || 0));
+    const g = courseGroups().find((x) => x.info.id === id);
+    const c = g ? g.info : { id, name: grpOf(ls[0])?.name || id, cover: '/api/cover/' + encodeURIComponent(id) + '.svg', description: '', teacher: '' };
+    document.title = c.name + ' · Vibe Learning';
+    $('main-view').hidden = true;
+    $('hero').hidden = true;
+    $('course-view').hidden = false;
+    $('models-view').hidden = true;
+    modelsOpen = false;
+    $('nav-ops').querySelector('#btn-new-course').hidden = true;
+
+    const standalone = (data.topics || []).filter((t) => !grpOf(t));
+    const lessons = ls.map((t, i) => `<div class="proj-card"><div class="proj-top"><a class="proj-title" href="/${encodeURIComponent(t.slug)}/"><span class="tag-pill" style="margin-right:8px">第 ${esc(grpOf(t).no || i + 1)} 集</span>${esc(t.title)}</a><button type="button" class="icon-btn" data-remove-course="${esc(t.slug)}" title="移出本课程">移出</button></div><p class="proj-desc">${esc(t.scope || t.last)}</p><div class="proj-foot"><span>${t.count ? t.count + ' 个问题' : ''} ${ago(t.at)}</span><a href="/${encodeURIComponent(t.slug)}/" class="sec-link">进入学习 →</a></div></div>`).join('');
+    $('course-detail').innerHTML =
+      `<div class="course-hero"><div class="course-hero-img"><img src="${esc(c.cover)}" alt="${esc(c.name)}"></div>` +
+      `<div class="course-hero-body"><span class="eyebrow" style="margin:0">SERIES COURSE</span><h1>${esc(c.name)}</h1>` +
+      `<p>${esc(c.description || '把同一个主题的系列讲解放在一起，按顺序学习。')}</p>` +
+      `<p>${esc([c.teacher, ls.length + ' 集', g && g.count ? g.count + ' 个问题' : ''].filter(Boolean).join(' · '))}</p>` +
+      `<div class="course-hero-ops"><button type="button" class="btn-ghost" id="cd-edit">编辑课程封面与介绍</button></div>` +
+      `<form class="add-lesson" id="cd-new-form"><input id="cd-new-q" placeholder="这一课想学什么？输入后自动生成并归入本课程…" required><button type="submit" class="btn-primary">新建这一课</button></form>` +
+      (standalone.length ? `<div class="assign-row">或把已有项目归入：<select id="cd-assign-sel">${standalone.map((t) => `<option value="${esc(t.slug)}">${esc(t.title)}</option>`).join('')}</select><button type="button" class="btn-ghost" id="cd-assign-btn">归入本课程</button></div>` : '') +
+      `</div></div>` +
+      `<section class="sec"><div class="sec-head"><h2 class="sec-title">课程目录 <span class="sec-count">${ls.length}</span></h2></div><div class="proj-grid">${lessons || '<div class="empty-hint">这门课还没有集。用上面的输入框新建第一课吧。</div>'}</div></section>`;
+
+    $('cd-edit').addEventListener('click', () => openCourseModal(c));
+    $('cd-new-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = $('cd-new-q').value.trim();
+      if (!q) return;
+      const btn = $('cd-new-form').querySelector('button');
+      btn.disabled = true; btn.textContent = '正在创建…';
+      try {
+        const r = await fetch('/api/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, courseId: id }) });
+        const j = await r.json();
+        if (!r.ok || !j.slug) throw new Error('fail');
+        location.href = '/' + encodeURIComponent(j.slug) + '/?ask=' + encodeURIComponent(q);
+      } catch { toast('没建成，再试一次。'); btn.disabled = false; btn.textContent = '新建这一课'; }
+    });
+    if ($('cd-assign-btn')) $('cd-assign-btn').addEventListener('click', async () => {
+      const slug = $('cd-assign-sel').value;
+      if (!slug) return;
+      await fetch('/api/topic-meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, courseId: id }) });
+      await refreshHome(true);
+      renderCourseView();
+      toast('已归入本课程');
+    });
+    $('course-detail').querySelectorAll('[data-remove-course]').forEach((b) => b.addEventListener('click', async () => {
+      await fetch('/api/topic-meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: b.dataset.removeCourse, courseId: '' }) });
+      await refreshHome(true);
+      renderCourseView();
+    }));
+  }
+
+  // ---------- 项目卡片节点线性轴与悬停详情浮层 ----------
+  const nodeInfoMap = new Map();
+  const shortTxt = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+
+  function trajectoryHTML(t) {
+    const rs = Array.isArray(t.rounds) ? t.rounds : [];
+    if (!rs.length) return '';
+    const total = rs[0].total || rs.length;
+    let html = `<div class="traj"><div class="traj-lbl"><span>学习轨迹 · 共 ${total} 轮提问${total > rs.length ? '（显示最近 ' + rs.length + ' 轮）' : ''}</span><span>指到节点看内容</span></div><div class="traj-axis">`;
+    if (total > rs.length) html += `<span class="traj-more">+${total - rs.length}</span>`;
+    rs.forEach((r, i) => {
+      const key = t.slug + ':' + r.id;
+      nodeInfoMap.set(key, { ...r, idx: i + (total > rs.length ? total - rs.length : 0), slug: t.slug, proj: t.title });
+      html += `<button type="button" class="traj-node ${i === rs.length - 1 ? 'last' : ''}" data-tr-key="${esc(key)}" aria-label="第 ${i + 1} 轮提问"></button>`;
+    });
+    html += `</div></div>`;
+    return html;
+  }
+
+  let tipEl = null, tipFor = null, tipTimer = 0;
+  function ensureTip() {
+    if (tipEl) return tipEl;
+    tipEl = document.createElement('div');
+    tipEl.className = 'traj-tip';
+    tipEl.hidden = true;
+    tipEl.addEventListener('mouseenter', () => clearTimeout(tipTimer));
+    tipEl.addEventListener('mouseleave', scheduleHideTip);
+    document.body.appendChild(tipEl);
+    return tipEl;
+  }
+  function scheduleHideTip() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 200); }
+  function hideTip() { if (tipEl) tipEl.hidden = true; tipFor = null; }
+
+  function showTip(nodeBtn, info) {
+    const el = ensureTip();
+    clearTimeout(tipTimer);
+    tipFor = info.key;
+    const d = info.at ? new Date(info.at) : null;
+    const dateStr = d ? (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+    el.innerHTML = `<div class="tt-meta"><span>第 ${info.idx + 1} 轮提问</span><span>${dateStr}</span></div><div class="tt-q">${esc(info.q)}</div>` +
+      (info.preview ? `<div class="tt-p">回答要点：${esc(info.preview)}</div>` : '') + `<div class="tt-go">点击节点直达这一轮问答 →</div>`;
+    el.hidden = false;
+    nodeBtn.classList.add('on');
+    const r = nodeBtn.getBoundingClientRect();
+    const tw = el.offsetWidth, th = el.offsetHeight;
+    let left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(10, Math.min(window.innerWidth - tw - 10, left));
+    let top = r.top - th - 12;
+    if (top < 10) top = r.bottom + 12;
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+  }
+
+  document.addEventListener('pointerover', (e) => {
+    const b = e.target.closest('[data-tr-key]');
+    if (!b) return;
+    const info = nodeInfoMap.get(b.dataset.trKey);
+    if (info) showTip(b, { ...info, key: b.dataset.trKey });
+  });
+  document.addEventListener('pointerout', (e) => {
+    const b = e.target.closest('[data-tr-key]');
+    if (!b) return;
+    b.classList.remove('on');
+    scheduleHideTip();
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tr-key]');
+    if (b) {
+      const info = nodeInfoMap.get(b.dataset.trKey);
+      if (!info) return;
+      const touchLike = e.pointerType === 'touch' || window.matchMedia('(hover: none)').matches;
+      if (touchLike && tipFor !== b.dataset.trKey) { showTip(b, { ...info, key: b.dataset.trKey }); return; }
+      location.href = '/' + encodeURIComponent(info.slug) + '/#q=' + encodeURIComponent(info.id);
+      return;
+    }
+    if (tipEl && !tipEl.contains(e.target)) hideTip();
+  });
+
+  // ---------- 思维模型专页：系列课程思维导图 ----------
+  let modelsOpen = false;
+  const mmJobs = new Set();
+  const mmErrors = new Map();
+  let mmPollTimer = 0;
+
+  function buildLocalTree(group) {
+    const c = group.info;
+    const lessons = group.lessons || [];
+    if (!lessons.length) return { name: c.name, children: [{ name: '开始学习', children: [{ name: '在课程页新建第一课，AI 边讲边画' }] }] };
+    const children = lessons.slice(0, 12).map((ls) => {
+      const rs = (ls.rounds || []);
+      const kids = rs.length
+        ? rs.slice(0, 6).map((r) => ({ name: shortTxt(r.q, 20) })).concat(rs.length > 6 ? [{ name: `另外 ${rs.length - 6} 轮提问…` }] : [])
+        : [{ name: shortTxt(ls.scope || '待提问学习', 20) }];
+      return { name: cleanLessonTitle(ls.title, ls.series?.no || ls.course?.no || 1), children: kids };
+    });
+    return { name: c.name, children };
+  }
+
+  function cleanLessonTitle(raw, no) {
+    const t = String(raw || '').trim();
+    const tag = `第 ${no || 1} 集`;
+    return tag + ' · ' + (t.startsWith(tag) ? t.slice(tag.length).replace(/^[·\s]+/, '') : shortTxt(t, 12));
+  }
+
+  function effectiveTreeFor(group) {
+    const mm = (data.mindmaps || {})[group.info.id];
+    if (mm && mm.tree) return { tree: mm.tree, isAi: true, updatedAt: mm.updatedAt };
+    return { tree: buildLocalTree(group), isAi: false, updatedAt: '' };
+  }
+
+  function renderModelsView() {
+    if (!modelsOpen) return;
+    showModelsViewDom();
+    renderSavedModels();
+    const gs = courseGroups();
+    const grid = $('mm-course-grid');
+    grid.innerHTML = gs.map((g) => {
+      const c = g.info;
+      const eff = effectiveTreeFor(g);
+      const running = mmJobs.has(c.id) || g.qaRunning;
+      const err = mmErrors.get(c.id);
+      const statusText = eff.isAi ? 'AI 概念思维导图' : '实时学习结构导图（点「AI 总结提炼」生成概念脑图）';
+      return `<div class="mm-card" data-mm-card="${esc(c.id)}">` +
+        `<div class="mm-card-head"><div class="mm-card-title"><img src="${esc(c.cover || '/api/cover/' + encodeURIComponent(c.id) + '.svg')}" alt=""><div><h3>${esc(c.name)}</h3><span>${g.lessons.length} 集 · ${g.count} 个问题</span></div></div>` +
+        `<div class="mm-card-ops"><button type="button" class="mm-btn-sm primary ${running ? 'mm-running' : ''}" data-mm-gen="${esc(c.id)}" ${running ? 'disabled' : ''}>${running ? '正在 AI 总结…' : eff.isAi ? '重新 AI 总结' : 'AI 总结提炼'}</button>` +
+        `<button type="button" class="mm-btn-sm" data-mm-zoom="${esc(c.id)}">放大交互</button><button type="button" class="mm-btn-sm" data-mm-dl="${esc(c.id)}">下载 SVG</button></div></div>` +
+        `<div class="mm-preview" data-mm-prev="${esc(c.id)}" title="点击放大交互查看"></div>` +
+        (err ? `<div class="mm-err">${esc(err)}</div>` : '') +
+        `<div class="mm-preview-foot"><span>${running ? '<span class="mm-running">AI 正在阅读课程内容并提炼思维导图…</span>' : esc(statusText)}</span><span>${eff.updatedAt ? '更新于 ' + ago(eff.updatedAt) : ''}</span></div></div>`;
+    }).join('') || '<div class="empty-hint">还没有系列课程。回首页新建一个系列课程并学习几轮，这里就会出现它的思维导图。</div>';
+
+    for (const g of gs) {
+      const eff = effectiveTreeFor(g);
+      const prev = grid.querySelector(`[data-mm-prev="${CSS.escape(g.info.id)}"]`);
+      if (window.VLMindMap) window.VLMindMap.renderPreview(prev, eff.tree);
+    }
+  }
+
+  async function triggerMindMapGen(courseId) {
+    mmErrors.delete(courseId);
+    mmJobs.add(courseId);
+    if (modelsOpen) renderModelsView();
+    try {
+      const r = await fetch('/api/mindmap-generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ courseId }) });
+      const j = await r.json();
+      if (!r.ok || !j.ok) { mmJobs.delete(courseId); mmErrors.set(courseId, j.error || '启动失败'); if (modelsOpen) renderModelsView(); return; }
+      ensureMmPolling();
+    } catch {
+      mmJobs.delete(courseId); mmErrors.set(courseId, '网络请求失败，请重试'); if (modelsOpen) renderModelsView();
+    }
+  }
+
+  function ensureMmPolling() {
+    if (mmPollTimer || !mmJobs.size) return;
+    mmPollTimer = setInterval(async () => {
+      let changed = false;
+      for (const cid of [...mmJobs]) {
+        try {
+          const r = await fetch('/api/mindmap-status?courseId=' + encodeURIComponent(cid), { cache: 'no-store' });
+          const j = await r.json();
+          if (j.status === 'done') {
+            mmJobs.delete(cid); changed = true;
+            toast('课程思维导图 AI 总结完成！');
+          } else if (j.status === 'error') {
+            mmJobs.delete(cid); mmErrors.set(cid, j.message || 'AI 总结失败'); changed = true;
+            toast('AI 总结失败：' + (j.message || '请重试'));
+          }
+        } catch { /* 网络抖动下一轮再查 */ }
+      }
+      if (changed) {
+        try { await refreshHome(true); } catch { /* ignore */ }
+        if (modelsOpen) renderModelsView();
+      }
+      if (!mmJobs.size) { clearInterval(mmPollTimer); mmPollTimer = 0; }
+    }, 2500);
+  }
+
+  document.addEventListener('click', (e) => {
+    const gen = e.target.closest('[data-mm-gen]');
+    if (gen) { triggerMindMapGen(gen.dataset.mmGen); return; }
+    const zoom = e.target.closest('[data-mm-zoom], [data-mm-prev]');
+    if (zoom) {
+      const cid = zoom.dataset.mmZoom || zoom.dataset.mmPrev;
+      const g = courseGroups().find((x) => x.info.id === cid);
+      if (!g || !window.VLMindMap) return;
+      const eff = effectiveTreeFor(g);
+      window.VLMindMap.openViewer(g.info.name + ' · 课程思维导图', eff.tree, eff.isAi ? 'AI 总结' : '实时结构');
+      return;
+    }
+    const dl = e.target.closest('[data-mm-dl]');
+    if (dl) {
+      const cid = dl.dataset.mmDl;
+      const g = courseGroups().find((x) => x.info.id === cid);
+      if (!g || !window.VLMindMap) return;
+      window.VLMindMap.downloadSvg(g.info.name + '-思维导图', effectiveTreeFor(g).tree);
+    }
+  });
+
+  $('mm-gen-all').addEventListener('click', () => {
+    const gs = courseGroups().filter((g) => !mmJobs.has(g.info.id));
+    if (!gs.length) { toast('课程都在生成中或还没有可生成的课程'); return; }
+    for (const g of gs) triggerMindMapGen(g.info.id);
+  });
+
+  function renderAll() {
+    if (data.course) { renderCourseView(); return; }
+    if (modelsOpen) { showModelsViewDom(); return; }
+    showMainDom();
+    renderReview();
+    renderCourses();
+    renderTags();
+    renderProjects();
+    renderSavedModels();
+  }
+
+  // 思维模型 SVG 清理与 id 前缀（沿用原逻辑）
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  if (window.DOMPurify) {
+    DOMPurify.addHook('uponSanitizeAttribute', (node, d) => {
+      if (node.namespaceURI !== SVG_NS) return;
+      const v = String(d.attrValue || '');
+      if ((d.attrName === 'href' || d.attrName === 'xlink:href') && !v.startsWith('#')) d.keepAttr = false;
+      else if (/url\(\s*['"]?(?!#)/i.test(v)) d.keepAttr = false;
+    });
+  }
+  const drawing = (src) => (window.DOMPurify && /^\s*<svg[\s>]/i.test(src || '') ? DOMPurify.sanitize(src, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['style', 'image', 'foreignObject', 'a', 'script'] }) : '');
+  function fixIds(root) {
+    root.querySelectorAll('.dw svg').forEach((svg, k) => {
+      svg.removeAttribute('width'); svg.removeAttribute('height');
+      const pre = 'm' + k + '-';
+      const map = {};
+      svg.querySelectorAll('[id]').forEach((el) => { map[el.id] = pre + el.id; el.id = pre + el.id; });
+      if (!Object.keys(map).length) return;
+      const fix = (v) => v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => (map[id] ? 'url(#' + map[id] + ')' : m)).replace(/^#(.+)$/, (m, id) => (map[id] ? '#' + map[id] : m));
+      svg.querySelectorAll('*').forEach((el) => { for (const a of [...el.attributes]) { const v = fix(a.value); if (v !== a.value) el.setAttribute(a.name, v); } });
+    });
+  }
+  function renderSavedModels() {
+    const ms = data.models || [];
+    const list = $('saved-models-list');
+    if (!list) return;
+    list.innerHTML = ms.length
+      ? ms.map((m) => `<a class="model-card" href="/${encodeURIComponent(m.slug)}/#t=${encodeURIComponent(m.thread)}&q=${encodeURIComponent(m.qa)}&i=${m.i}" title="${esc(m.alt)}"><div class="dw">${drawing(m.svg)}</div><b>${esc(m.title || '思维模型')}</b><span>${[esc(m.project), ago(m.at)].filter(Boolean).join(' · ')}</span></a>`).join('')
+      : '<div class="empty-hint" style="padding:16px 0;text-align:left">这里收着你在复述页点书签收藏的模型图；上面是每个系列课程的思维导图。</div>';
+    fixIds(list);
+  }
+
+  // 搜索
+  $('search-input').addEventListener('input', (e) => {
+    ui.q = e.target.value.trim();
+    clearTimeout(searchTimer);
+    if (!ui.q) { ui.searchSlugs = null; ui.searchMatches = []; renderProjects(); return; }
+    searchTimer = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/search?q=' + encodeURIComponent(ui.q) + '&tag=' + encodeURIComponent(ui.tag), { cache: 'no-store' });
+        const j = await r.json();
+        ui.searchSlugs = j.slugs || [];
+        ui.searchMatches = j.matches || [];
+        renderProjects();
+      } catch { /* ignore */ }
+    }, 220);
+  });
+  $('chip-pinned').addEventListener('click', () => { ui.pinnedOnly = !ui.pinnedOnly; renderTags(); renderProjects(); });
+
+  // 全局点击代理：标签、置顶、删除、编辑元数据、课程编辑
+  document.addEventListener('click', async (e) => {
+    const tg = e.target.closest('[data-tag]');
+    if (tg) {
+      ui.tag = tg.dataset.tag || '';
+      if (ui.q) {
+        try { const r = await fetch('/api/search?q=' + encodeURIComponent(ui.q) + '&tag=' + encodeURIComponent(ui.tag)); const j = await r.json(); ui.searchSlugs = j.slugs || []; ui.searchMatches = j.matches || []; } catch { /* ignore */ }
+      }
+      renderTags(); renderProjects(); return;
+    }
+    const pin = e.target.closest('[data-pin]');
+    if (pin) {
+      e.preventDefault();
+      const t = (data.topics || []).find((x) => x.slug === pin.dataset.pin);
+      if (!t) return;
+      const next = !t.pinned;
+      t.pinned = next;
+      await fetch('/api/topic-meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: t.slug, pinned: next }) });
+      renderProjects(); return;
+    }
+    const em = e.target.closest('[data-edit-meta]');
+    if (em) { e.preventDefault(); openMetaModal(em.dataset.editMeta); return; }
+    const ec = e.target.closest('[data-edit-course]');
+    if (ec) {
+      e.preventDefault(); e.stopPropagation();
+      const c = (data.courses || []).find((x) => x.id === ec.dataset.editCourse) || courseGroups().find((g) => g.info.id === ec.dataset.editCourse)?.info;
+      if (c) openCourseModal(c);
+      return;
+    }
+    const b = e.target.closest('[data-del]');
+    if (!b) { if (delArm) armDelete(null); return; }
+    e.preventDefault();
+    if (b.disabled) return;
+    if (delArm === b.dataset.del) delProject(b.dataset.del); else armDelete(b.dataset.del);
+  });
+
+  function armDelete(slug) {
+    clearTimeout(delTimer);
+    delArm = slug;
+    if (slug) delTimer = setTimeout(() => armDelete(null), 5000);
+    document.querySelectorAll('[data-del]').forEach((el) => { el.classList.toggle('arm', el.dataset.del === delArm); el.textContent = delLabel(el.dataset.del); });
+  }
+  async function delProject(slug) {
+    armDelete(null);
+    deleting.add(slug); renderProjects();
+    try {
+      const r = await fetch('/api/project?slug=' + encodeURIComponent(slug), { method: 'DELETE' });
+      if (!r.ok && r.status !== 404) throw new Error();
+      data.topics = data.topics.filter((t) => t.slug !== slug);
+      data.models = data.models.filter((m) => m.slug !== slug);
+      toast('已移入回收目录（数据目录 _deleted 可找回）');
+    } catch { toast('没删掉，再试一次。'); }
+    deleting.delete(slug);
+    renderAll();
+  }
+
+  // 元数据弹窗
+  let metaSlug = null;
+  function openMetaModal(slug) {
+    const t = (data.topics || []).find((x) => x.slug === slug);
+    if (!t) return;
+    metaSlug = slug;
+    $('mm-tags').value = (t.tags || []).join(', ');
+    $('mm-course').innerHTML = `<option value="">不归入课程（独立项目）</option>` + courseGroups().map((g) => `<option value="${esc(g.info.id)}"${grpOf(t) && grpOf(t).id === g.info.id ? ' selected' : ''}>${esc(g.info.name)}</option>`).join('');
+    $('mm-pin').checked = !!t.pinned;
+    $('meta-modal').hidden = false;
+  }
+  $('meta-cancel').addEventListener('click', () => { $('meta-modal').hidden = true; });
+  $('meta-save').addEventListener('click', async () => {
+    const tags = $('mm-tags').value.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean).slice(0, 20);
+    const courseId = $('mm-course').value;
+    const pinned = $('mm-pin').checked;
+    const r = await fetch('/api/topic-meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: metaSlug, tags, courseId, pinned }) });
+    if (r.ok) {
+      const t = (data.topics || []).find((x) => x.slug === metaSlug);
+      if (t) { t.tags = tags; t.pinned = pinned; t.series = courseId ? { ...(t.series || {}), id: courseId, name: courseGroups().find((g) => g.info.id === courseId)?.info.name || courseId } : null; }
+      $('meta-modal').hidden = true;
+      await refreshHome(true);
+      renderAll();
+      toast('已保存整理结果');
+    } else toast('保存失败，再试一次。');
+  });
+
+  // 课程弹窗
+  let editingCourse = null;
+  let artSeed = 1;
+  function openCourseModal(c) {
+    editingCourse = c ? { ...c } : { id: '', name: '', description: '', teacher: '', cover: '' };
+    if (!editingCourse.cover) editingCourse.cover = '/api/cover/new-' + Date.now().toString(36) + '.svg';
+    $('cm-title').textContent = editingCourse.id ? '编辑系列课程' : '新建系列课程';
+    $('cm-name').value = editingCourse.name || '';
+    $('cm-desc').value = editingCourse.description || '';
+    $('cm-teacher').value = editingCourse.teacher || '';
+    $('cm-cover-url').value = editingCourse.cover.startsWith('/api/cover/') ? '' : editingCourse.cover;
+    $('cm-preview').src = editingCourse.cover;
+    $('course-modal').hidden = false;
+  }
+  $('cm-shuffle').addEventListener('click', () => {
+    artSeed++;
+    editingCourse.cover = '/api/cover/art-' + Date.now().toString(36) + '-' + artSeed + '.svg';
+    $('cm-preview').src = editingCourse.cover;
+  });
+  $('cm-cover-url').addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    if (v) { editingCourse.cover = v; $('cm-preview').src = v; }
+  });
+  $('cm-file').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        // 客户端压成 1280 宽 JPEG，上传快、加载也快
+        const canvas = document.createElement('canvas');
+        const w = Math.min(1280, img.width || 1280);
+        const h = Math.round((img.height || 560) * (w / (img.width || 1280)));
+        canvas.width = w; canvas.height = Math.min(h, 900);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+        $('cm-preview').src = dataUrl;
+        try {
+          const r = await fetch('/api/course-cover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ courseId: editingCourse.id || 'new', dataUrl }) });
+          const j = await r.json();
+          if (j.url) { editingCourse.cover = j.url; $('cm-cover-url').value = j.url; toast('封面已上传'); }
+          else toast(j.error || '封面保存失败');
+        } catch { toast('封面上传失败'); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  $('cm-cancel').addEventListener('click', () => { $('course-modal').hidden = true; });
+  $('cm-save').addEventListener('click', async () => {
+    const payload = {
+      ...(editingCourse.id ? { id: editingCourse.id } : {}),
+      name: $('cm-name').value.trim(),
+      description: $('cm-desc').value.trim(),
+      teacher: $('cm-teacher').value.trim(),
+      cover: $('cm-cover-url').value.trim() || editingCourse.cover,
+    };
+    if (!payload.name) { toast('请填写课程名称'); return; }
+    const r = await fetch('/api/courses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const j = await r.json();
+    if (!r.ok || !j.course) { toast(j.error || '保存失败'); return; }
+    const idx = (data.courses || []).findIndex((c) => c.id === j.course.id);
+    data.courses = data.courses || [];
+    if (idx >= 0) data.courses[idx] = j.course; else data.courses.unshift(j.course);
+    $('course-modal').hidden = true;
+    await refreshHome(true);
+    renderAll();
+    if (data.course) renderCourseView();
+    toast('课程已保存');
+  });
+
+  // 复习跳转队列：把当前到期的复习队列存进 sessionStorage，学习页答完/评分后自动下一题
+  function startReviewQueue() {
+    const due = (data.review?.due || []);
+    if (!due.length) { toast('今天没有到期的复习题'); return; }
+    try { sessionStorage.setItem('vl:reviewQueue', JSON.stringify(due.slice(1))); } catch { /* ignore */ }
+    location.href = '/' + encodeURIComponent(due[0].slug) + '/#review=' + encodeURIComponent(due[0].qa);
+  }
+  $('btn-start-review').addEventListener('click', startReviewQueue);
+  $('btn-review').addEventListener('click', () => {
+    if (data.course) location.href = '/#review';
+    else $('review-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  function showMainDom() {
+    modelsOpen = false;
+    $('hero').hidden = false; $('main-view').hidden = false; $('course-view').hidden = true; $('models-view').hidden = true;
+  }
+  function showModelsViewDom() {
+    modelsOpen = true;
+    $('hero').hidden = true; $('main-view').hidden = true; $('course-view').hidden = true; $('models-view').hidden = false;
+    window.scrollTo({ top: 0 });
+  }
+  function openModelsView(pushHash) {
+    if (data.course) { location.href = '/#models'; return; }
+    showModelsViewDom();
+    renderModelsView();
+    if (pushHash !== false && location.hash !== '#models') { try { history.replaceState(history.state, '', '/#models'); } catch { /* ignore */ } }
+  }
+  $('btn-go-models').addEventListener('click', () => openModelsView());
+  $('mm-back-link').addEventListener('click', (e) => { e.preventDefault(); showMainDom(); try { history.replaceState(history.state, '', '/'); } catch {} });
+  window.addEventListener('popstate', () => { if (location.hash === '#models') openModelsView(false); else if (!data.course) showMainDom(); });
+  $('btn-new-course').addEventListener('click', () => openCourseModal(null));
+  $('btn-new-course-2').addEventListener('click', () => openCourseModal(null));
+  $('btn-open-models').addEventListener('click', () => window.VLModelsModal && window.VLModelsModal.open());
+  $('btn-open-settings').addEventListener('click', () => window.VLSettingsModal && window.VLSettingsModal.open('style'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { $('course-modal').hidden = true; $('meta-modal').hidden = true; }
+  });
+
+  // 新建学习项目
+  const q = $('q');
+  const fit = () => { q.style.height = 'auto'; q.style.height = Math.max(44, Math.min(180, q.scrollHeight + 2)) + 'px'; };
+  fit();
+  q.addEventListener('input', fit);
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); start(); }
+  });
+  $('new').addEventListener('submit', (e) => { e.preventDefault(); start(); });
+  const STARTERS = ['飞机为什么能飞起来？', '大模型是怎么一个字一个字写出回答的？', '复利是怎么让钱越滚越多的？'];
+  $('starters').innerHTML = STARTERS.map((t) => `<button type="button">${esc(t)}</button>`).join('');
+  $('starters').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || busy) return;
+    q.value = b.textContent; fit(); start();
+  });
+  const say = (msg) => { $('status').textContent = msg; $('status').hidden = !msg; };
+  let busy = false;
+  async function start() {
+    const text = q.value.trim();
+    if (!text || busy) return;
+    busy = true; $('go').disabled = true; say('');
+    try {
+      const r = await fetch('/api/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text }) });
+      const j = await r.json();
+      if (!r.ok || !j.slug) throw new Error(j.error || 'new');
+      location.href = '/' + encodeURIComponent(j.slug) + '/?ask=' + encodeURIComponent(text);
+    } catch { say('没开成，再试一次。'); busy = false; $('go').disabled = false; }
+  }
+
+  async function refreshHome(force) {
+    if (location.protocol === 'file:') return;
+    const r = await fetch('/api/home', { cache: 'no-store' });
+    const j = await r.json();
+    if (j.page !== data.page && !force && !q.value.trim() && !busy && $('course-modal').hidden && $('meta-modal').hidden) { location.reload(); return j; }
+    data = Object.assign({}, j, data.course ? { course: data.course } : {});
+    if (!ui.q) { ui.searchSlugs = null; ui.searchMatches = []; }
+  }
+  let polling = false;
+  setInterval(async () => {
+    if (document.visibilityState === 'hidden' || polling) return;
+    polling = true;
+    try {
+      await refreshHome(false);
+      if (data.course) renderCourseView(); else if (modelsOpen) { renderModelsView(); } else renderAll();
+    } catch { /* 服务暂时连不上 */ } finally { polling = false; }
+  }, 5000);
+
+  // PWA：注册 Service Worker + 安装提示
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); deferredInstall = e; $('btn-install').hidden = false;
+  });
+  $('btn-install').addEventListener('click', async () => {
+    if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; $('btn-install').hidden = true; }
+  });
+
+  if (!data.topics || !data.topics.length) { $('starters').hidden = false; }
+  $('starters').hidden = !!(data.topics && data.topics.length);
+  renderAll();
+  if (location.hash === '#review') $('review-section').scrollIntoView();
+  if (location.hash === '#models') openModelsView(false);
+})();
+</script>
+</body>
+</html>

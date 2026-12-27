@@ -1,0 +1,62 @@
+/* 系列课程思维导图卡片与全屏交互查看器 */
+.mm-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-top:26px;margin-bottom:22px;flex-wrap:wrap}
+.mm-page-head h2{margin:6px 0 4px;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.mm-page-head p{margin:0;color:var(--muted);font-size:14px}
+.mm-head-ops{display:flex;gap:10px;flex-wrap:wrap}
+.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr));gap:22px}
+.mm-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;transition:box-shadow .2s}
+.mm-card:hover{box-shadow:var(--shadow-md)}
+.mm-card-head{padding:16px 20px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mm-card-title{display:flex;align-items:center;gap:12px;min-width:0}
+.mm-card-title img{width:52px;height:34px;object-fit:cover;border-radius:8px;flex:none}
+.mm-card-title h3{margin:0;font-size:16.5px;font-weight:650}
+.mm-card-title span{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+.mm-card-ops{display:flex;gap:8px;flex-wrap:wrap}
+.mm-btn-sm{padding:6px 12px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);font-size:12.5px;cursor:pointer;font-family:inherit}
+.mm-btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+.mm-btn-sm.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mm-btn-sm.primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.mm-btn-sm:disabled{opacity:.55;cursor:default}
+.mm-preview{height:320px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background-color:#FAFBFD;background-image:radial-gradient(#D6DBE6 1px,transparent 1px);background-size:18px 18px;cursor:zoom-in;position:relative;padding:12px}
+@media (prefers-color-scheme: dark){.mm-preview{background-color:#12161E;background-image:radial-gradient(#283244 1px,transparent 1px)}}
+.mm-preview-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:12px;color:var(--muted);gap:10px;flex-wrap:wrap}
+.mm-running{animation:mmPulse 1.4s ease-in-out infinite}
+@keyframes mmPulse{0%,100%{opacity:1}50%{opacity:.45}}
+.mm-err{color:#C0362C;font-size:12.5px;padding:8px 20px;background:#FFF5F4}
+
+/* 全屏交互思维导图查看器 */
+.mmv-overlay{position:fixed;inset:0;z-index:1600;background:rgba(16,20,30,.5);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:22px;font-family:var(--f-body)}
+.mmv-card{background:#fff;width:100%;height:100%;max-width:1700px;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 90px rgba(10,16,40,.3)}
+.mmv-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;border-bottom:1px solid #E8ECF3;flex-wrap:wrap}
+.mmv-title{display:flex;align-items:center;gap:10px}
+.mmv-title b{font-size:16.5px}
+.mmv-badge{font-size:12px;background:#EBF0FF;color:#2B4BD8;padding:3px 10px;border-radius:99px}
+.mmv-ops{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mmv-ops button{padding:6px 11px;border:1px solid #DCE1EC;border-radius:8px;background:#fff;color:#2A3242;font-size:12.5px;cursor:pointer;font-family:inherit}
+.mmv-ops button:hover{background:#F3F6FC;border-color:#B9C6E6}
+.mmv-ops .mmv-close{background:#1E2433;color:#fff;border-color:#1E2433}
+.mmv-sep{width:1px;height:18px;background:#E2E6F0;margin:0 4px}
+.mmv-body{flex:1;position:relative;overflow:hidden;cursor:grab;touch-action:none;background-color:#F8F9FC;background-image:radial-gradient(#CFD6E4 1.2px,transparent 1.2px);background-size:22px 22px}
+.mmv-body.dragging{cursor:grabbing}
+.mmv-svg{width:100%;height:100%;display:block}
+.mm-node.clickable{cursor:pointer}
+.mm-node.clickable:hover rect{filter:brightness(.97)}
+.mm-toggle circle{filter:drop-shadow(0 1px 3px rgba(0,0,0,.12))}
+.mmv-tip{position:absolute;top:10px;left:16px;z-index:2;font-size:12px;color:#6B7280;background:rgba(255,255,255,.85);backdrop-filter:blur(4px);padding:4px 10px;border-radius:8px;pointer-events:none}
+
+/* 项目卡片里的学习轨迹节点线性轴 */
+.traj{margin-top:4px;padding:8px 0 2px}
+.traj-lbl{font-size:11.5px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
+.traj-axis{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 2px;height:18px}
+.traj-axis::before{content:'';position:absolute;left:6px;right:6px;top:50%;height:2px;transform:translateY(-50%);background:var(--line-strong);border-radius:2px;z-index:0}
+.traj-node{position:relative;z-index:1;width:11px;height:11px;border-radius:50%;background:var(--surface);border:2px solid var(--accent);padding:0;cursor:pointer;transition:transform .14s,background .14s;flex:none}
+.traj-node:hover,.traj-node.on{transform:scale(1.38);background:var(--accent)}
+.traj-node.last{background:var(--accent)}
+.traj-more{position:relative;z-index:1;background:var(--surface);padding:0 4px;font-size:11px;color:var(--muted)}
+
+.traj-tip{position:fixed;z-index:1800;width:min(380px,88vw);background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 16px 48px rgba(15,22,45,.18);padding:14px 16px;font-family:var(--f-body);pointer-events:auto}
+.traj-tip[hidden]{display:none!important}
+.traj-tip .tt-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.traj-tip .tt-q{font-weight:600;font-size:13.5px;line-height:1.55;margin-bottom:6px;word-break:break-word;max-height:132px;overflow-y:auto;white-space:pre-wrap}
+.traj-tip .tt-p{font-size:12.5px;color:var(--ink-2);line-height:1.55;border-top:1px dashed var(--line);padding-top:7px;max-height:110px;overflow-y:auto}
+.traj-tip .tt-go{margin-top:8px;font-size:11.5px;color:var(--accent)}

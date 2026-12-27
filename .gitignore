@@ -1,0 +1,17 @@
+node_modules/
+.DS_Store
+*.tmp
+*.log
+local/
+# 本地配置与敏感凭证（绝不提交）
+local-config.json
+models.json
+.env
+.env.*
+# 运行数据与缓存
+data/
+runtime/
+platform.db
+platform.db-*
+remote-access.json
+.turbo/
