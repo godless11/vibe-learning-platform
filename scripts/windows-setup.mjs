@@ -35,6 +35,22 @@ function run(cmd, cmdArgs, opts = {}) {
 }
 
 
+// 安装词库解析所需 npm 依赖（仅 package-lock 更新或 node_modules 缺失时执行）。
+function ensureNodeDeps() {
+  const lock = path.join(HERE, 'package-lock.json');
+  if (!fs.existsSync(lock)) return;
+  const stamp = path.join(HERE, 'node_modules', '.package-lock.json');
+  const need = !fs.existsSync(stamp) || fs.statSync(lock).mtimeMs > fs.statSync(stamp).mtimeMs;
+  if (!need) return;
+  console.log('正在安装本地文档解析依赖（PDF / Word / Excel 解析组件）...');
+  const npmCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  const hasLocalNpm = fs.existsSync(npmCli);
+  const cmd = hasLocalNpm ? process.execPath : 'npm';
+  const npmArgs = [...(hasLocalNpm ? [npmCli] : []), 'ci', '--omit=dev', '--no-audit', '--no-fund'];
+  const r = spawnSync(cmd, npmArgs, { cwd: HERE, stdio: 'inherit', shell: !hasLocalNpm, windowsHide: false });
+  if (r.error || r.status !== 0) throw new Error('npm ci 安装解析依赖失败，请检查网络后在项目目录手动运行 npm ci。');
+}
+
 async function ensureClaude() {
   const { findClaudeExe } = await import(pathToFileURL(path.join(HERE, 'local-config.mjs')).href);
   const found = findClaudeExe();
@@ -92,6 +108,7 @@ async function pickPort(preferred) {
 
 async function main() {
   if (process.platform !== 'win32') throw new Error('这个脚本只在 Windows 上运行。');
+  ensureNodeDeps();
   const cfg = readJson(CONFIG_FILE) || {};
 
   const claudeExe = await ensureClaude();

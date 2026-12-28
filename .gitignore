@@ -14,4 +14,6 @@ runtime/
 platform.db
 platform.db-*
 remote-access.json
+_term-uploads/
+_term-exam-agent/
 .turbo/

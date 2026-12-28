@@ -2,7 +2,9 @@
 // 问答正文仍以 <数据目录>/<slug>/ 下的 JSON 文件为权威存储（兼容学习页原有写入），本模块实时同步索引。
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomInt } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { gradeTermAnswer } from './term-import.mjs';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 const str = (v, max = 10000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -108,6 +110,45 @@ export function createPlatform(root) {
       day TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_review_day ON review_logs(day);
+    CREATE TABLE IF NOT EXISTS term_files (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      format TEXT NOT NULL DEFAULT '',
+      stored_name TEXT NOT NULL DEFAULT '',
+      imported INTEGER NOT NULL DEFAULT 0,
+      skipped INTEGER NOT NULL DEFAULT 0,
+      message TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS term_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code_key TEXT NOT NULL UNIQUE,
+      code TEXT NOT NULL,
+      full_name TEXT NOT NULL DEFAULT '',
+      meaning TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS term_file_items (
+      file_id TEXT NOT NULL,
+      term_id INTEGER NOT NULL,
+      PRIMARY KEY (file_id, term_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_term_link_term ON term_file_items(term_id);
+    CREATE TABLE IF NOT EXISTS term_exams (
+      day TEXT PRIMARY KEY,
+      questions TEXT NOT NULL,
+      draft TEXT NOT NULL DEFAULT '[]',
+      result TEXT NOT NULL DEFAULT '',
+      score REAL NOT NULL DEFAULT 0,
+      submitted_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS term_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
 
   const stmtGetMeta = db.prepare('SELECT * FROM project_meta WHERE slug = ?');
@@ -394,6 +435,311 @@ export function createPlatform(root) {
     return { nextDue: dueAt, intervalDays: interval };
   }
 
+  // ---------- AI 术语词库与每日考试 ----------
+  const ACTIVE_TERM_SQL = "EXISTS (SELECT 1 FROM term_file_items fi WHERE fi.term_id = t.id)";
+  const READY_TERM_SQL = "t.full_name != '' AND t.meaning != ''";
+
+  function termStats() {
+    const active = db.prepare(`SELECT COUNT(*) AS c FROM term_items t WHERE ${ACTIVE_TERM_SQL}`).get().c;
+    const ready = db.prepare(`SELECT COUNT(*) AS c FROM term_items t WHERE ${READY_TERM_SQL} AND ${ACTIVE_TERM_SQL}`).get().c;
+    const files = db.prepare('SELECT COUNT(*) AS c FROM term_files').get().c;
+    return { readyCount: ready, pendingCount: active - ready, totalCount: active, fileCount: files };
+  }
+
+  function importTermFile({ id, name, format = '', storedName = '', items = [], skipped = 0, message = '' }) {
+    const now = new Date().toISOString();
+    const fileName = str(name, 120) || 'terms';
+    const prevFile = db.prepare('SELECT id, stored_name FROM term_files WHERE name = ? COLLATE NOCASE').get(fileName);
+    const fid = prevFile ? prevFile.id : (/^[A-Za-z0-9_-]{1,40}$/.test(String(id || '')) ? id : ('tf' + randomInt(0x10000000, 0xffffffff).toString(36)));
+    const sel = db.prepare('SELECT id, full_name, meaning FROM term_items WHERE code_key = ?');
+    const ins = db.prepare('INSERT INTO term_items (code_key, code, full_name, meaning, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
+    const upd = db.prepare('UPDATE term_items SET code = ?, full_name = ?, meaning = ?, updated_at = ? WHERE id = ?');
+    const link = db.prepare('INSERT OR IGNORE INTO term_file_items (file_id, term_id) VALUES (?, ?)');
+    let termCount = 0;
+    db.exec('BEGIN');
+    try {
+      if (prevFile) {
+        db.prepare('DELETE FROM term_file_items WHERE file_id = ?').run(fid);
+        db.prepare('DELETE FROM term_files WHERE id = ?').run(fid);
+        db.prepare('DELETE FROM term_items WHERE NOT EXISTS (SELECT 1 FROM term_file_items fi WHERE fi.term_id = term_items.id)').run();
+      }
+      db.prepare('INSERT INTO term_files (id, name, format, stored_name, imported, skipped, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(fid, fileName, str(format, 20), str(storedName, 180), items.length, Number(skipped) || 0, str(message, 300), now);
+      for (const item of items.slice(0, 5000)) {
+        const code = str(item.code, 40), key = code.toUpperCase();
+        if (!code) continue;
+        const fullName = str(item.fullName, 240), meaning = str(item.meaning, 1000);
+        const old = sel.get(key);
+        let tid;
+        if (old) {
+          tid = old.id;
+          upd.run(code, fullName || old.full_name, meaning || old.meaning, now, tid);
+        } else {
+          tid = Number(ins.run(key, code, fullName, meaning, now, now).lastInsertRowid);
+        }
+        link.run(fid, tid);
+        termCount++;
+      }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    return { id: fid, termCount, replacedStoredName: prevFile?.stored_name || '' };
+  }
+
+  function termBank({ query = '', limit = 400 } = {}) {
+    const files = db.prepare(`SELECT f.*,
+      (SELECT COUNT(*) FROM term_file_items fi WHERE fi.file_id = f.id) AS total,
+      (SELECT COUNT(*) FROM term_file_items fi JOIN term_items t ON t.id = fi.term_id WHERE fi.file_id = f.id AND (t.full_name = '' OR t.meaning = '')) AS pending
+      FROM term_files f ORDER BY f.created_at DESC, f.rowid DESC`).all().map((f) => ({
+      id: f.id, name: f.name, format: f.format, total: f.total, pending: f.pending, ready: f.total - f.pending,
+      skipped: f.skipped, message: f.message || '', createdAt: f.created_at,
+      downloadUrl: '/api/term-file-download?id=' + encodeURIComponent(f.id),
+    }));
+    const q = '%' + str(query, 80).replace(/[%_]/g, '') + '%';
+    const lim = Math.max(1, Math.min(1000, Number(limit) || 400));
+    const terms = db.prepare(`SELECT t.*,
+      (SELECT GROUP_CONCAT(f.name, '、') FROM term_files f JOIN term_file_items fi ON f.id = fi.file_id WHERE fi.term_id = t.id) AS source_names
+      FROM term_items t WHERE ${ACTIVE_TERM_SQL}
+      AND (? = '%%' OR t.code LIKE ? OR t.full_name LIKE ? OR t.meaning LIKE ?)
+      ORDER BY CASE WHEN t.full_name = '' OR t.meaning = '' THEN 0 ELSE 1 END, t.code COLLATE NOCASE ASC LIMIT ?`).all(q, q, q, q, lim).map((t) => ({
+      id: t.id, code: t.code, fullName: t.full_name, meaning: t.meaning, ready: !!(t.full_name && t.meaning),
+      source: t.source_names || '', updatedAt: t.updated_at,
+    }));
+    return { files, terms, ...termStats() };
+  }
+
+  function termFileRecord(id) {
+    const r = db.prepare('SELECT id, name, stored_name FROM term_files WHERE id = ?').get(String(id || ''));
+    return r ? { id: r.id, name: r.name, storedName: r.stored_name } : null;
+  }
+
+  function deleteTermFile(id) {
+    const row = db.prepare('SELECT stored_name FROM term_files WHERE id = ?').get(String(id || ''));
+    if (!row) return null;
+    db.exec('BEGIN');
+    try {
+      db.prepare('DELETE FROM term_file_items WHERE file_id = ?').run(String(id));
+      db.prepare('DELETE FROM term_files WHERE id = ?').run(String(id));
+      db.prepare('DELETE FROM term_items WHERE NOT EXISTS (SELECT 1 FROM term_file_items fi WHERE fi.term_id = term_items.id)').run();
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    return row.stored_name || '';
+  }
+
+  function deleteTermItem(id) {
+    const tid = Number(id);
+    if (!Number.isInteger(tid) || tid <= 0) return false;
+    db.prepare('DELETE FROM term_file_items WHERE term_id = ?').run(tid);
+    db.prepare('DELETE FROM term_items WHERE id = ? AND NOT EXISTS (SELECT 1 FROM term_file_items fi WHERE fi.term_id = term_items.id)').run(tid);
+    return true;
+  }
+
+  function updateTermItem(id, input) {
+    const tid = Number(id);
+    const fullName = str(input?.fullName, 240), meaning = str(input?.meaning, 1000);
+    if (!fullName || !meaning) throw new Error('英文全称和释义都要填写完整');
+    const info = db.prepare('UPDATE term_items SET full_name = ?, meaning = ?, updated_at = ? WHERE id = ?').run(fullName, meaning, new Date().toISOString(), tid);
+    if (!Number(info.changes)) throw new Error('词条不存在');
+    return true;
+  }
+
+  function pendingTermItems(fileId = '', limit = 80) {
+    const lim = Math.max(1, Math.min(200, Number(limit) || 80));
+    const base = `SELECT DISTINCT t.id, t.code, t.full_name AS fullName, t.meaning FROM term_items t
+      JOIN term_file_items fi ON fi.term_id = t.id JOIN term_files f ON f.id = fi.file_id
+      WHERE (t.full_name = '' OR t.meaning = '')`;
+    if (fileId) return db.prepare(base + ' AND f.id = ? ORDER BY t.id LIMIT ?').all(String(fileId), lim).map((r) => ({ ...r }));
+    return db.prepare(base + ' ORDER BY t.id LIMIT ?').all(lim).map((r) => ({ ...r }));
+  }
+
+  function pendingTermFileIds() {
+    return db.prepare(`SELECT DISTINCT f.id FROM term_files f JOIN term_file_items fi ON fi.file_id = f.id
+      JOIN term_items t ON t.id = fi.term_id WHERE t.full_name = '' OR t.meaning = '' ORDER BY f.created_at ASC`).all().map((r) => r.id);
+  }
+
+  function applyTermFill(updates = []) {
+    const sel = db.prepare('SELECT full_name, meaning FROM term_items WHERE id = ?');
+    const upd = db.prepare('UPDATE term_items SET full_name = ?, meaning = ?, updated_at = ? WHERE id = ?');
+    const now = new Date().toISOString();
+    let completed = 0;
+    db.exec('BEGIN');
+    try {
+      for (const u of updates.slice(0, 200)) {
+        const old = sel.get(Number(u.id));
+        if (!old) continue;
+        const full = str(u.fullName, 240) || old.full_name, meaning = str(u.meaning, 1000) || old.meaning;
+        upd.run(full, meaning, now, Number(u.id));
+        if (full && meaning) completed++;
+      }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    return { completed, remaining: termStats().pendingCount };
+  }
+
+  function getTermSetting(key, fallback) {
+    return db.prepare('SELECT value FROM term_settings WHERE key = ?').get(key)?.value ?? fallback;
+  }
+  function putTermSetting(key, value) {
+    db.prepare('INSERT INTO term_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
+  }
+  function termSettings() {
+    const time = getTermSetting('schedule_time', '20:00');
+    return { time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '20:00', reminderEnabled: getTermSetting('reminder_enabled', '1') !== '0', examSize: 10 };
+  }
+  function setTermSettings(input = {}) {
+    if (input.time !== undefined) {
+      const time = String(input.time || '');
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('考试时间需使用 HH:MM 格式');
+      putTermSetting('schedule_time', time);
+    }
+    if (input.reminderEnabled !== undefined) putTermSetting('reminder_enabled', input.reminderEnabled ? '1' : '0');
+    return termSettings();
+  }
+
+  const parseArr = (s, fallback = []) => { try { const v = JSON.parse(s || ''); return Array.isArray(v) ? v : fallback; } catch { return fallback; } };
+  function termExamRow(day = dayKey()) { return db.prepare('SELECT * FROM term_exams WHERE day = ?').get(day); }
+
+  function termExamView(row) {
+    if (!row) return null;
+    const qs = parseArr(row.questions);
+    const base = { day: row.day, count: qs.length, createdAt: row.created_at, updatedAt: row.updated_at, submitted: !!row.submitted_at, score: row.score || 0, submittedAt: row.submitted_at || '' };
+    if (row.submitted_at) {
+      const result = parseArr(row.result);
+      return { ...base, gradingMode: result[0]?.gradingMode || 'local', gradingMessage: result[0]?.gradingMessage || '', questions: result };
+    }
+    const draft = parseArr(row.draft);
+    return { ...base, questions: qs.map((q) => ({ code: q.code })), draft: qs.map((_, i) => ({ full: draft[i]?.full || '', meaning: draft[i]?.meaning || '' })) };
+  }
+
+  function cleanDraftAnswers(qs, answers) {
+    const arrA = Array.isArray(answers) ? answers : [];
+    return qs.map((_, i) => ({ full: str(arrA[i]?.full ?? arrA[i]?.fullName, 240), meaning: str(arrA[i]?.meaning, 1000) }));
+  }
+
+  function startTermExam({ redraw = false, day = dayKey() } = {}) {
+    const old = termExamRow(day);
+    if (old && !redraw) return termExamView(old);
+    if (old?.submitted_at) throw new Error('今天的考试已经交卷，明天再参加新一场吧');
+    const pool = db.prepare(`SELECT t.id, t.code, t.full_name AS fullName, t.meaning FROM term_items t WHERE ${READY_TERM_SQL} AND ${ACTIVE_TERM_SQL}`).all();
+    if (!pool.length) throw new Error('词库还没有可考词条，请先上传词库或等待 AI 补全释义');
+    for (let i = pool.length - 1; i > 0; i--) { const j = randomInt(i + 1); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    const picked = pool.slice(0, 10).map((x) => ({ id: x.id, code: x.code, fullName: x.fullName, meaning: x.meaning }));
+    const now = new Date().toISOString();
+    db.prepare(`INSERT INTO term_exams (day, questions, draft, created_at, updated_at) VALUES (?, ?, '[]', ?, ?)
+      ON CONFLICT(day) DO UPDATE SET questions=excluded.questions, draft='[]', result='', score=0, submitted_at='', updated_at=excluded.updated_at`)
+      .run(day, JSON.stringify(picked), now, now);
+    return termExamView(termExamRow(day));
+  }
+
+  function saveTermDraft(answers, day = dayKey()) {
+    const row = termExamRow(day);
+    if (!row) throw new Error('今日考试尚未开始');
+    if (row.submitted_at) return termExamView(row);
+    const qs = parseArr(row.questions);
+    const now = new Date().toISOString();
+    db.prepare('UPDATE term_exams SET draft = ?, updated_at = ? WHERE day = ?').run(JSON.stringify(cleanDraftAnswers(qs, answers)), now, day);
+    return termExamView(termExamRow(day));
+  }
+
+  async function submitTermExam(answers, options = {}, day = dayKey()) {
+    if (typeof options === 'string') { day = options; options = {}; }
+    const row = termExamRow(day);
+    if (!row) throw new Error('今日考试尚未开始');
+    if (row.submitted_at) return termExamView(row);
+    const qs = parseArr(row.questions);
+    const cleanAnswers = cleanDraftAnswers(qs, answers);
+    let result = null, gradingMode = 'local', gradingMessage = '';
+    if (typeof options.grader === 'function') {
+      try {
+        const g = await options.grader(qs, cleanAnswers);
+        if (!g || !Array.isArray(g.results) || g.results.length !== qs.length) throw new Error('AI 判卷结果不完整');
+        result = g.results;
+        gradingMode = g.gradingMode || 'ai';
+        gradingMessage = String(g.message || '').slice(0, 200);
+      } catch (e) {
+        gradingMode = 'local-fallback';
+        gradingMessage = 'AI 语义判卷暂时不可用（' + String(e?.message || e).slice(0, 80) + '），本次已自动改用本地要点规则兜底评分';
+      }
+    }
+    if (!result) result = qs.map((q, i) => gradeTermAnswer(q, cleanAnswers[i]));
+    result = result.map((r) => ({ ...r, gradingMode, gradingMessage }));
+    // AI 判卷是异步的，写回前再查一次，避免重复提交覆盖已保存成绩。
+    const latest = termExamRow(day);
+    if (latest?.submitted_at) return termExamView(latest);
+    const score = result.length ? Math.round(result.reduce((s, x) => s + x.itemScore, 0) / result.length * 10) / 10 : 0;
+    const now = new Date().toISOString();
+    db.prepare('UPDATE term_exams SET draft = ?, result = ?, score = ?, submitted_at = ?, updated_at = ? WHERE day = ?')
+      .run(JSON.stringify(cleanAnswers), JSON.stringify(result), score, now, now, day);
+    return termExamView(termExamRow(day));
+  }
+
+  function getTermExamState() {
+    const now = new Date();
+    const nowHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const settings = termSettings();
+    const stats = termStats();
+    const today = termExamView(termExamRow(dayKey(now)));
+    const timeReached = nowHm >= settings.time;
+    const due = settings.reminderEnabled && !today?.submitted && timeReached && (!!today || stats.readyCount > 0);
+    const recent = db.prepare("SELECT day, score, submitted_at, questions FROM term_exams WHERE submitted_at != '' ORDER BY day DESC LIMIT 10").all()
+      .map((r) => ({ day: r.day, score: r.score, count: parseArr(r.questions).length, submittedAt: r.submitted_at }));
+    return { ok: true, today: dayKey(now), serverTime: nowHm, timeReached, due, settings, ...stats, exam: today, recent };
+  }
+
+  // 月度出勤日历：统计起点取首个词库文件/首张试卷日期，避免把启用功能前的旧日期全算成缺考。
+  function termExamHistoryMonth(month = '') {
+    const todayStr = dayKey();
+    const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(month || '')) ? String(month) : todayStr.slice(0, 7);
+    const [yy, mm] = m.split('-').map(Number);
+    const daysInMonth = new Date(yy, mm, 0).getDate();
+    const firstWeekday = (new Date(yy, mm - 1, 1).getDay() + 6) % 7; // 周一为 0
+    const isoLocalDay = (iso) => { const d = new Date(iso || ''); return Number.isNaN(d.getTime()) ? '' : dayKey(d); };
+    const fRow = db.prepare('SELECT created_at FROM term_files ORDER BY created_at ASC LIMIT 1').get();
+    const eRow = db.prepare('SELECT day FROM term_exams ORDER BY day ASC LIMIT 1').get();
+    const startDay = [fRow ? isoLocalDay(fRow.created_at) : '', eRow?.day || ''].filter(Boolean).sort()[0] || todayStr;
+
+    const rows = db.prepare('SELECT day, score, submitted_at, questions, result FROM term_exams WHERE day >= ? AND day <= ? ORDER BY day ASC')
+      .all(`${m}-01`, `${m}-${String(daysInMonth).padStart(2, '0')}`);
+    const byDay = new Map(rows.map((r) => [r.day, r]));
+    const days = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const day = `${m}-${String(d).padStart(2, '0')}`;
+      const row = byDay.get(day);
+      const isToday = day === todayStr;
+      const future = day > todayStr;
+      let status = 'missed', statusLabel = '未考';
+      if (future) { status = 'future'; statusLabel = '未到期'; }
+      else if (row?.submitted_at) { status = 'done'; statusLabel = '已考'; }
+      else if (row) { status = 'open'; statusLabel = '未交'; }
+      else if (day < startDay) { status = 'inactive'; statusLabel = '未启用'; }
+
+      const qs = row ? parseArr(row.questions) : [];
+      const result = row?.submitted_at ? parseArr(row.result) : [];
+      days.push({
+        day, num: d, status, statusLabel, isToday, hasRecord: !!row,
+        score: row?.submitted_at ? row.score : null,
+        count: qs.length, correctCount: result.filter((x) => x.ok).length,
+        submittedAt: row?.submitted_at || '',
+        gradingMode: row?.submitted_at ? (result[0]?.gradingMode || 'local') : '',
+      });
+    }
+    const should = days.filter((x) => ['done', 'open', 'missed'].includes(x.status));
+    const done = days.filter((x) => x.status === 'done');
+    const notDoneDays = should.length - done.length;
+    const avgScore = done.length ? Math.round(done.reduce((s, x) => s + x.score, 0) / done.length * 10) / 10 : null;
+    const records = days.filter((x) => x.hasRecord).sort((a, b) => b.day.localeCompare(a.day));
+    return {
+      ok: true, month: m, currentMonth: todayStr.slice(0, 7), startDay,
+      daysInMonth, firstWeekday, days, records,
+      summary: { shouldDays: should.length, doneDays: done.length, notDoneDays, rate: should.length ? Math.round(done.length / should.length * 100) : 0, avgScore },
+    };
+  }
+
+  function termExamHistoryDetail(day = '') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) throw new Error('日期格式不正确');
+    const row = termExamRow(day);
+    return { day, exam: row ? termExamView(row) : null };
+  }
+
   function removeProject(slug) {
     stmtDelProjQA.run(slug);
     db.prepare('DELETE FROM review_items WHERE slug = ?').run(slug);
@@ -428,6 +774,8 @@ export function createPlatform(root) {
   return {
     upsertQA, syncProject, reconcileAll, metaRow, getMetaMap, setTopicMeta,
     listCourses, saveCourse, assignCourse, search, addReview, reviewSummary, gradeReview, removeProject, roundsMap, qaBriefs,
+    termBank, importTermFile, deleteTermFile, termFileRecord, deleteTermItem, updateTermItem, pendingTermItems, pendingTermFileIds, applyTermFill,
+    termSettings, setTermSettings, startTermExam, saveTermDraft, submitTermExam, getTermExamState, termExamHistoryMonth, termExamHistoryDetail,
     close: () => { try { db.close(); } catch { /* ignore */ } },
   };
 }

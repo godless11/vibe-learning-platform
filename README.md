@@ -15,7 +15,7 @@
 
 这是一个**跑在你自己电脑上的学习小平台**。你在网页里写一句想学的东西，AI 会一边用文字讲清楚，一边自己画出配图；有先后顺序的知识，图还会分成几页，像翻卡片一样一步步画给你看。
 
-它最初来自 [Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning)（MIT 开源协议）。原项目很棒，但只支持 macOS 和 Claude Code，功能也比较克制。这个仓库在它的基础上做了**跨平台适配**和**平台化扩展**：支持 Windows 与 macOS，可以自由接入各种云端模型 API，新增了系列课程封面、课程思维导图、复习日历、全文搜索、内容导出和主题换肤。学习记录始终保存在你自己的电脑上。
+它最初来自 [Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning)（MIT 开源协议）。原项目很棒，但只支持 macOS 和 Claude Code，功能也比较克制。这个仓库在它的基础上做了**跨平台适配**和**平台化扩展**：支持 Windows 与 macOS，可以自由接入各种云端模型 API，新增了系列课程封面、课程思维导图、复习日历、全文搜索、内容导出、主题换肤和 **AI 术语每日考试**。学习记录始终保存在你自己的电脑上。
 
 <details open>
 <summary><img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/book.svg" width="18" height="18" alt=""> <b>阅读目录（点击展开 / 收起）</b></summary>
@@ -128,6 +128,19 @@
   <sub>图 5 · 风格设置：迷你配色预览卡片，点击即换肤并同步所有设备</sub>
 </p>
 
+### <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/book.svg" width="19" height="19" alt=""> 7. AI 术语每日考试：多格式词库、语义判卷与出勤月历
+
+首页右上角原「新建课程」位置改为「**AI 术语考试**」（系列课程栏位里的「+ 新建课程」仍然保留）。里面分三个栏位：**每日考试**、**词库上传与管理**、**历史考试记录**。
+
+- **多格式词库上传**：支持 Excel（`.xlsx/.xls/.xlsb`）、CSV/TSV/TXT/MD/JSON、PDF（含扫描版）、Word（`.docx/.doc`）、PPT（`.pptx`）、HTML/RTF 以及图片（`.png/.jpg/.webp`）。非标准表头或多工作表会自动识别术语表，排版特别乱的文档会交给 AI 智能识别兜底。同名文件重传自动替换旧版本，原始文件归档在服务端可随时下载。
+- **只有代号也能用**：材料里只写英文缩写或模型代号时，系统自动调用模型补出标准英文全称和中文释义（只补空缺字段，已有释义不覆盖），后台队列补全完成后即可抽考。
+- **本机离线 OCR**：图片和扫描版 PDF 先用 Windows 本机 `Windows.Media.Ocr` 语言包离线识别成文字，再由模型纠错、合并 OCR 拆散的字母、提取词条，文字不发给第三方识别服务。
+
+  *注：OCR 依赖 Windows 系统语言包（推荐安装中文 `zh-Hans-CN` 与英文 `en-US`）；macOS / Linux 上数字版 PDF、Office 和文本词库可正常使用，纯图片与扫描页 OCR 仅支持 Windows。*
+- **每天随机 10 题，AI 语义判卷**：按代号填写英文全称和中文释义，交卷后由 AI 按语义评分——同义改写、大白话也算对，并给出逐题点评。模型暂不可用时自动用本地规则兜底，页面上会明确标注。未交卷草稿实时保存在服务端，换设备可接着答。
+- **历史考试记录月历**：以日历展示每个月每天的出勤情况（绿色已考、黄色有卷未交、浅红未考、灰色启用前不计入），顶部统计已考天数、出勤率和平均分，点任意一天可回看当天答卷详情与点评。
+- **远程同步与隐私**：词库、草稿、成绩和考试记录都存在服务端 `data/platform.db` 与 `data/_term-uploads/`。在公司或手机上通过公网地址输入访问密码登录后，可以直接上传词库和参加考试。
+
 ---
 
 ## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/compass.svg" width="22" height="22" alt=""> 快速上手
@@ -147,6 +160,7 @@
 1. 把本仓库下载或克隆到电脑上的一个文件夹（建议纯英文路径）。
 2. 双击根目录的 `安装并启动.cmd`：
    - 如果电脑没有 Node.js 或 `claude.exe`，脚本会自动下载免安装版到当前目录的 `runtime` 文件夹里，**不需要管理员权限**。
+   - 首次安装会自动通过 `npm ci` 安装 PDF/Word/Excel 等本地词库解析组件（需要联网下载一次）。
    - 首次运行会自动生成局域网/公网访问密码，保存在 `data/remote-access.json`。
    - 装好后桌面会有「Vibe Learning」快捷方式，浏览器自动打开 `http://127.0.0.1:4178/`。
 
@@ -155,6 +169,9 @@
 ```bash
 git clone https://github.com/godless11/vibe-learning-platform.git
 cd vibe-learning-platform
+
+# 首次运行先安装本地文档解析依赖（严格按 package-lock.json 安装）
+npm ci
 
 # 启动（后台启动并自动打开浏览器）
 npm start
@@ -243,6 +260,7 @@ Windows 防火墙第一次可能拦住局域网访问。仓库根目录准备了
 | `profile.json` | 你的学习者画像（「设置 → 学习偏好」里修改） |
 | `remote-access.json` | 局域网/公网访问密码 |
 | `_mindmaps/`、`_covers/` | AI 生成的课程思维导图、你上传的课程封面图 |
+| `_term-uploads/` | 术语词库原始文件归档（支持后台补全失败时随时重新识别） |
 | `_deleted/` | 删除的项目和备注不会立刻物理清除，会挪到这里备份，误删可以手动找回 |
 
 > [!WARNING]
@@ -252,11 +270,18 @@ Windows 防火墙第一次可能拦住局域网访问。仓库根目录准备了
 
 ## <img src="https://cdn.jsdelivr.net/gh/godless11/vibe-learning-platform@0faa35c/docs/icons/folder.svg" width="22" height="22" alt=""> 项目结构与开发测试
 
-这是一个**后端零第三方 npm 依赖**的纯 Node 原生 HTTP 服务，前后端都在仓库里，没有复杂构建步骤：
+服务主体是无框架、无构建步骤的纯 Node 原生 HTTP 服务；为支持在本地解析 PDF/Word/老表格等词库文件，引入了少量开源 npm 解析库（锁在 `package-lock.json`，`npm ci` 一次装好）：
 
 | 文件 / 目录 | 负责什么 |
 | --- | --- |
-| `serve.mjs` | 本机 HTTP 服务主入口：路由、NDJSON 流式转发、远程密码登录、全局并发队列 |
+| `serve.mjs` | 本机 HTTP 服务主入口：路由、NDJSON 流式转发、远程密码登录、全局并发队列、AI 语义判卷接口 |
+| `db.mjs` | SQLite 数据层：索引同步、全文搜索、标签置顶、课程归类、间隔重复复习算法、词库与试卷持久化 |
+| `models.mjs` | 模型配置与调用路由：本机 CLI 通道、OpenAI/Anthropic HTTP 流式接口、拉取在线型号、测速 |
+| `term-import.mjs` | `.xlsx` 原生解析、模糊表头/多工作表识别、纯文本/JSON 解析、本地兜底评分与 AI 判卷结果校验 |
+| `term-rich.mjs` | PDF（文字坐标 + 扫描页渲染）、Word（`.docx/.doc`）、PPT、老表格与 HTML/RTF 解析（按需加载依赖） |
+| `scripts/win-ocr.ps1` | 调 Windows 本机离线 OCR 识别图片和扫描 PDF 渲染页（支持单图与批量清单） |
+| `static/term-exam.js` / `term-exam.css` | 考试页前端：每日考试、词库上传与管理、历史考试记录月历 |
+| `PLATFORM.md` | 平台扩展模块、接口与约定详细说明 |
 | `db.mjs` | SQLite 数据层：索引同步、全文搜索、标签置顶、课程归类、间隔重复复习算法 |
 | `models.mjs` | 模型配置与调用路由：本机 CLI 通道、OpenAI/Anthropic HTTP 流式接口、拉取在线型号、测速 |
 | `home.html` | 平台首页：课程封面卡片、节点线性轴、搜索标签、复习日历、思维模型专页 |
@@ -276,6 +301,8 @@ node check.mjs data/<某个项目目录名>
 # 2. 真实端到端测试（会真的调一次模型，消耗一次回答额度）
 node e2e.mjs http://127.0.0.1:4178 "什么是递归？" ./tmp-shots 220
 ```
+
+> **拉取更新提示**：如果某次更新改动了 `package-lock.json`，重新运行一次 `npm ci` 再启动即可。词库解析库按需加载，即使尚未安装解析依赖，普通问答学习功能也能正常打开。
 
 ---
 

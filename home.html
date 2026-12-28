@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/static/models-modal.css">
 <link rel="stylesheet" href="/static/mindmap.css">
 <link rel="stylesheet" href="/static/settings-modal.css">
+<link rel="stylesheet" href="/static/term-exam.css">
 <style>
 :root {
   color-scheme: light;
@@ -242,7 +243,7 @@ a { color: inherit; text-decoration: none; }
       <button type="button" class="nav-btn" id="btn-review">复习日历 <span class="badge" id="rev-badge"></span></button>
       <button type="button" class="nav-btn" id="btn-go-models">思维模型</button>
       <button type="button" class="nav-btn" id="btn-install" hidden>安装到设备</button>
-      <button type="button" class="nav-btn" id="btn-new-course">新建课程</button>
+      <button type="button" class="nav-btn" id="btn-term-exam" title="每天随机抽查 AI 专有名词">AI 术语考试 <span class="badge" id="exam-badge"></span></button>
       <button type="button" class="nav-btn" id="btn-open-models" title="配置不同云端模型 API">模型 API</button>
       <button type="button" class="nav-btn" id="btn-open-settings" title="风格设置与偏好"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>设置</button>
     </nav>
@@ -305,6 +306,20 @@ a { color: inherit; text-decoration: none; }
     <div class="sec-head" style="margin-top:26px"><a class="nav-btn" href="/">← 返回首页</a></div>
     <div id="course-detail"></div>
   </div>
+  <div id="term-exam-view" hidden>
+    <div class="te-wrap">
+      <div class="te-topline"><button type="button" class="nav-btn" id="te-back">← 返回首页</button><span>词库、答题草稿和成绩保存在服务端 · 公司远程登录可同步使用</span></div>
+      <div class="te-hero">
+        <div><div class="eyebrow" style="margin:0 0 8px">AI TERMINOLOGY DAILY EXAM</div><h1>AI 术语每日考试</h1><p id="te-head-sub">根据英文代号写出英文全称和释义，每天从你的词库随机抽查。</p></div>
+        <div class="te-hero-ops"><button type="button" class="btn-ghost te-btn" id="te-quick-upload">上传词库 / 管理</button><button type="button" class="btn-primary te-btn" id="te-quick-start">今日考试</button></div>
+      </div>
+      <div class="te-stats" id="te-stats"></div>
+      <div class="te-tabs"><button type="button" class="te-tab on" data-te-tab="exam">每日考试</button><button type="button" class="te-tab" data-te-tab="bank">词库上传与管理</button><button type="button" class="te-tab" data-te-tab="history">历史考试记录</button></div>
+      <div id="te-exam-pane"><div class="te-card">正在读取考试模块…</div></div>
+      <div id="te-bank-pane" hidden></div>
+      <div id="te-history-pane" hidden></div>
+    </div>
+  </div>
 </main>
 
 <!-- 课程编辑弹窗 -->
@@ -340,6 +355,7 @@ a { color: inherit; text-decoration: none; }
 <script src="/static/models-modal.js"></script>
 <script src="/static/mindmap.js"></script>
 <script src="/static/settings-modal.js"></script>
+<script src="/static/term-exam.js"></script>
 <script type="application/json" id="home-data">__HOME_JSON__</script>
 <script>
 (() => {
@@ -407,7 +423,7 @@ a { color: inherit; text-decoration: none; }
         `<div class="course-foot"><span>${g.lessons.length} 集${g.count ? ' · ' + g.count + ' 个问题' : ''}</span><span>${g.learned && g.lessons.length ? '已学 ' + g.learned + '/' + g.lessons.length : ago(g.lastAt)}</span></div>` +
         (g.lessons.length ? `<div class="progress"><i style="width:${pct}%"></i></div>` : '') +
         `</div></div>`;
-    }).join('') || '<div class="empty-hint">还没有系列课程。点右上角「新建课程」把同一主题的多集内容收进一张封面卡片里。</div>';
+    }).join('') || '<div class="empty-hint">还没有系列课程。点上方「+ 新建课程」把同一主题的多集内容收进一张封面卡片里。</div>';
   }
 
   function renderReview() {
@@ -489,8 +505,9 @@ a { color: inherit; text-decoration: none; }
     $('hero').hidden = true;
     $('course-view').hidden = false;
     $('models-view').hidden = true;
+    $('term-exam-view').hidden = true;
     modelsOpen = false;
-    $('nav-ops').querySelector('#btn-new-course').hidden = true;
+    window.VLTermExam?.notifyClosed();
 
     const standalone = (data.topics || []).filter((t) => !grpOf(t));
     const lessons = ls.map((t, i) => `<div class="proj-card"><div class="proj-top"><a class="proj-title" href="/${encodeURIComponent(t.slug)}/"><span class="tag-pill" style="margin-right:8px">第 ${esc(grpOf(t).no || i + 1)} 集</span>${esc(t.title)}</a><button type="button" class="icon-btn" data-remove-course="${esc(t.slug)}" title="移出本课程">移出</button></div><p class="proj-desc">${esc(t.scope || t.last)}</p><div class="proj-foot"><span>${t.count ? t.count + ' 个问题' : ''} ${ago(t.at)}</span><a href="/${encodeURIComponent(t.slug)}/" class="sec-link">进入学习 →</a></div></div>`).join('');
@@ -739,6 +756,7 @@ a { color: inherit; text-decoration: none; }
   });
 
   function renderAll() {
+    if (window.VLTermExam?.isOpen()) return;
     if (data.course) { renderCourseView(); return; }
     if (modelsOpen) { showModelsViewDom(); return; }
     showMainDom();
@@ -965,15 +983,18 @@ a { color: inherit; text-decoration: none; }
   $('btn-start-review').addEventListener('click', startReviewQueue);
   $('btn-review').addEventListener('click', () => {
     if (data.course) location.href = '/#review';
-    else $('review-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else { if (window.VLTermExam?.isOpen()) showMainDom(); $('review-section').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
   function showMainDom() {
     modelsOpen = false;
-    $('hero').hidden = false; $('main-view').hidden = false; $('course-view').hidden = true; $('models-view').hidden = true;
+    window.VLTermExam?.notifyClosed();
+    $('hero').hidden = false; $('main-view').hidden = false; $('course-view').hidden = true; $('models-view').hidden = true; $('term-exam-view').hidden = true;
+    document.title = 'Vibe Learning';
   }
   function showModelsViewDom() {
     modelsOpen = true;
-    $('hero').hidden = true; $('main-view').hidden = true; $('course-view').hidden = true; $('models-view').hidden = false;
+    window.VLTermExam?.notifyClosed();
+    $('hero').hidden = true; $('main-view').hidden = true; $('course-view').hidden = true; $('models-view').hidden = false; $('term-exam-view').hidden = true;
     window.scrollTo({ top: 0 });
   }
   function openModelsView(pushHash) {
@@ -984,8 +1005,19 @@ a { color: inherit; text-decoration: none; }
   }
   $('btn-go-models').addEventListener('click', () => openModelsView());
   $('mm-back-link').addEventListener('click', (e) => { e.preventDefault(); showMainDom(); try { history.replaceState(history.state, '', '/'); } catch {} });
-  window.addEventListener('popstate', () => { if (location.hash === '#models') openModelsView(false); else if (!data.course) showMainDom(); });
-  $('btn-new-course').addEventListener('click', () => openCourseModal(null));
+  function openTermExamView(pushHash = true) {
+    if (data.course) { location.href = '/#term-exam'; return; }
+    modelsOpen = false;
+    window.VLTermExam?.open(pushHash);
+  }
+  $('btn-term-exam').addEventListener('click', () => openTermExamView(true));
+  window.addEventListener('vl:term-exam-open', () => openTermExamView(true));
+  window.addEventListener('vl:term-exam-close', () => { showMainDom(); try { history.replaceState(history.state, '', '/'); } catch {} });
+  window.addEventListener('popstate', () => {
+    if (location.hash === '#models') openModelsView(false);
+    else if (location.hash === '#term-exam') openTermExamView(false);
+    else if (!data.course) showMainDom();
+  });
   $('btn-new-course-2').addEventListener('click', () => openCourseModal(null));
   $('btn-open-models').addEventListener('click', () => window.VLModelsModal && window.VLModelsModal.open());
   $('btn-open-settings').addEventListener('click', () => window.VLSettingsModal && window.VLSettingsModal.open('style'));
@@ -1027,7 +1059,7 @@ a { color: inherit; text-decoration: none; }
     if (location.protocol === 'file:') return;
     const r = await fetch('/api/home', { cache: 'no-store' });
     const j = await r.json();
-    if (j.page !== data.page && !force && !q.value.trim() && !busy && $('course-modal').hidden && $('meta-modal').hidden) { location.reload(); return j; }
+    if (j.page !== data.page && !force && !q.value.trim() && !busy && !window.VLTermExam?.isOpen() && $('course-modal').hidden && $('meta-modal').hidden) { location.reload(); return j; }
     data = Object.assign({}, j, data.course ? { course: data.course } : {});
     if (!ui.q) { ui.searchSlugs = null; ui.searchMatches = []; }
   }
@@ -1037,7 +1069,7 @@ a { color: inherit; text-decoration: none; }
     polling = true;
     try {
       await refreshHome(false);
-      if (data.course) renderCourseView(); else if (modelsOpen) { renderModelsView(); } else renderAll();
+      if (data.course) renderCourseView(); else if (window.VLTermExam?.isOpen()) window.VLTermExam.refresh(); else if (modelsOpen) { renderModelsView(); } else renderAll();
     } catch { /* 服务暂时连不上 */ } finally { polling = false; }
   }, 5000);
 
@@ -1058,6 +1090,7 @@ a { color: inherit; text-decoration: none; }
   renderAll();
   if (location.hash === '#review') $('review-section').scrollIntoView();
   if (location.hash === '#models') openModelsView(false);
+  if (location.hash === '#term-exam') openTermExamView(false);
 })();
 </script>
 </body>

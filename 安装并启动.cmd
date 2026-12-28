@@ -10,11 +10,11 @@ if not defined NODE_EXE (
   for /f "delims=" %%i in ('where node 2^>nul') do if not defined NODE_EXE set "NODE_EXE=%%i"
 )
 if defined NODE_EXE (
-  "%NODE_EXE%" -e "process.exit(Number(process.versions.node.split('.')[0])>=18?0:1)" >nul 2>nul || set "NODE_EXE="
+  "%NODE_EXE%" -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)" >nul 2>nul || set "NODE_EXE="
 )
 
 if not defined NODE_EXE (
-  echo [1/2] 没有找到 Node.js 18+，正在下载免安装版到本目录 runtime\node ...
+  echo [1/2] 没有找到 Node.js 22.13+，正在下载免安装版到本目录 runtime\node ...
   if not exist "%ROOT%runtime" mkdir "%ROOT%runtime"
   set "CURL=%SystemRoot%\System32\curl.exe"
   set "TAR=%SystemRoot%\System32\tar.exe"
