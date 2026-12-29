@@ -836,67 +836,104 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   // 画进页面以后：每张图里的 id 加上前缀（几张图都叫 arrow 也不会串）；宽度不超过它画的宽度
   let idSeq = 0;
-  const svgOrig = new WeakMap(); // 元素 -> 初始属性，排版修正每次从原值重算，幂等不叠加
+  const svgOrig = new WeakMap();
+  const svgVbOrig = new WeakMap();
   function svgTextBox(el) {
     try {
       const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return null;
-      return r;
+      return r && r.width && r.height ? r : null;
     } catch { return null; }
   }
-  const svgVbOrig = new WeakMap();
+
   function polishSvg(svg) {
     if (!svg || !svg.isConnected) return;
     try {
       if (!svgVbOrig.has(svg)) svgVbOrig.set(svg, svg.getAttribute('viewBox') || '');
-      const vbAttr = svgVbOrig.get(svg).trim().split(/[\s,]+/).map(Number);
-      svg.setAttribute('viewBox', svgVbOrig.get(svg));
+      const vbOrigStr = svgVbOrig.get(svg);
+      svg.setAttribute('viewBox', vbOrigStr);
+      const vbAttr = vbOrigStr.trim().split(/[\s,]+/).map(Number);
       if (vbAttr.length !== 4 || !(vbAttr[2] > 0) || !(vbAttr[3] > 0)) return;
-      const svgRect = svg.getBoundingClientRect();
-      if (!svgRect.width || !svgRect.height) return;
-      const kx = vbAttr[2] / svgRect.width, ky = vbAttr[3] / svgRect.height;
-      const boxOf = (el) => {
-        const b = svgTextBox(el);
-        if (!b || !b.width || !b.height) return null;
-        const x = vbAttr[0] + (b.left - svgRect.left) * kx, y = vbAttr[1] + (b.top - svgRect.top) * ky;
-        const w = b.width * kx, h = b.height * ky;
-        return { x, y, w, h, right: x + w, bottom: y + h, cx: x + w / 2, cy: y + h / 2 };
-      };
+
       const origOf = (el) => {
         if (!svgOrig.has(el)) {
           svgOrig.set(el, {
-            fs: el.getAttribute('font-size'),
-            y: el.getAttribute('y'),
-            x: el.getAttribute('x'),
-            w: el.getAttribute('width'),
-            h: el.getAttribute('height'),
-            childrenFs: el.tagName === 'text' ? [...el.querySelectorAll('tspan')].map((t) => [t, t.getAttribute('font-size')]) : [],
+            style: el.getAttribute('style'),
+            fontSize: el.getAttribute('font-size'),
+            x: el.getAttribute('x'), y: el.getAttribute('y'),
+            transform: el.getAttribute('transform'),
+            w: el.getAttribute('width'), h: el.getAttribute('height'),
+            x1: el.getAttribute('x1'), y1: el.getAttribute('y1'), x2: el.getAttribute('x2'), y2: el.getAttribute('y2'),
+            d: el.getAttribute('d'),
+            tspans: el.tagName === 'text' ? [...el.querySelectorAll('tspan')].map((t) => [t, t.getAttribute('style'), t.getAttribute('font-size')]) : [],
           });
         }
         const o = svgOrig.get(el);
+        const put = (k, v) => { if (v == null) el.removeAttribute(k); else el.setAttribute(k, v); };
+        put('style', o.style); put('font-size', o.fontSize); put('transform', o.transform);
         if (el.tagName === 'text') {
-          if (o.fs == null) el.removeAttribute('font-size'); else el.setAttribute('font-size', o.fs);
-          if (o.y == null) el.removeAttribute('y'); else el.setAttribute('y', o.y);
-          for (const [t, tfs] of o.childrenFs) { if (tfs == null) t.removeAttribute('font-size'); else t.setAttribute('font-size', tfs); }
-        } else {
-          if (o.x != null) el.setAttribute('x', o.x);
-          if (o.y != null) el.setAttribute('y', o.y);
-          if (o.w != null) el.setAttribute('width', o.w);
-          if (o.h != null) el.setAttribute('height', o.h);
+          put('x', o.x); put('y', o.y);
+          for (const [t, tsStyle, tsFs] of o.tspans) {
+            if (tsStyle == null) t.removeAttribute('style'); else t.setAttribute('style', tsStyle);
+            if (tsFs == null) t.removeAttribute('font-size'); else t.setAttribute('font-size', tsFs);
+          }
+        } else if (el.tagName === 'rect') {
+          put('x', o.x); put('y', o.y); put('width', o.w); put('height', o.h);
+        } else if (el.tagName === 'line') {
+          put('x1', o.x1); put('y1', o.y1); put('x2', o.x2); put('y2', o.y2);
+        } else if (el.tagName === 'path') {
+          if (o.d == null) el.removeAttribute('d'); else el.setAttribute('d', o.d);
         }
       };
-      const setFs = (t, val) => {
-        t.setAttribute('font-size', val.toFixed(1));
-        for (const ts of t.querySelectorAll('tspan')) if (ts.getAttribute('font-size')) ts.setAttribute('font-size', val.toFixed(1));
-      };
-      const visible = (el) => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity || '1') > 0.05; };
-      const isRotated = (el) => /rotate\s*\(/.test(el.getAttribute('transform') || '');
-      const texts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim() && visible(t) && !isRotated(t));
-      const rects = [...svg.querySelectorAll('rect')].filter(visible);
-      texts.forEach(origOf); rects.forEach(origOf);
-      const overlapArea = (a, b) => a && b ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y)) : 0;
 
-      // 1) 文字中心落在方框内、却顶到或超出方框边线：先适度缩字号，仍装不下再在不撞邻框的前提下加宽方框
+      const visible = (el) => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity || '1') > 0.05; };
+      const inDefs = (el) => !!(el.closest && el.closest('defs, marker, clipPath, mask'));
+      const isRotated = (el) => {
+        for (let p = el; p && p !== svg; p = p.parentElement) if (/rotate\s*\(/.test(p.getAttribute('transform') || '')) return true;
+        return false;
+      };
+      const texts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim() && visible(t) && !inDefs(t) && !isRotated(t));
+      const rects = [...svg.querySelectorAll('rect')].filter((r) => visible(r) && !inDefs(r));
+      const hLines = [...svg.querySelectorAll('line')].filter((l) => {
+        if (!visible(l) || inDefs(l)) return false;
+        const y1 = parseFloat(l.getAttribute('y1')), y2 = parseFloat(l.getAttribute('y2'));
+        return Number.isFinite(y1) && Number.isFinite(y2) && Math.abs(y1 - y2) < 0.5 && Math.abs(parseFloat(l.getAttribute('x2')) - parseFloat(l.getAttribute('x1'))) >= 20;
+      });
+      const hPaths = [...svg.querySelectorAll('path')].filter((p) => visible(p) && !inDefs(p) && /M\s*-?[\d.]+\s+-?[\d.]+\s+H\s*-?[\d.]+/i.test(p.getAttribute('d') || ''));
+
+      const targets = [...new Set([...texts, ...rects, ...hLines, ...hPaths])];
+      targets.forEach(origOf);
+      const dxMap = new Map(), dyMap = new Map(), rectDyMap = new Map();
+
+      const boxOf = (el) => {
+        const b = svgTextBox(el);
+        if (!b) return null;
+        const sr = svg.getBoundingClientRect();
+        const kxx = vbAttr[2] / sr.width, kyy = vbAttr[3] / sr.height;
+        const x = vbAttr[0] + (b.left - sr.left) * kxx, y = vbAttr[1] + (b.top - sr.top) * kyy;
+        const w = b.width * kxx, h = b.height * kyy;
+        return { x, y, w, h, right: x + w, bottom: y + h, cx: x + w / 2, cy: y + h / 2 };
+      };
+      // 字形核心区域：去掉字体行框上下多余的留白，避免把正常行距误判成重叠
+      const coreOf = (b) => b ? ({ x: b.x + b.w * 0.02, right: b.right - b.w * 0.02, y: b.y + b.h * 0.18, bottom: b.bottom - b.h * 0.12 }) : null;
+      const setTextFs = (t, px) => {
+        const v = px.toFixed(1);
+        t.setAttribute('font-size', v); t.style.fontSize = v + 'px';
+        for (const ts of t.querySelectorAll('tspan')) { ts.setAttribute('font-size', v); ts.style.fontSize = v + 'px'; }
+      };
+      const translateText = (t, dx, dy) => {
+        const ndx = (dxMap.get(t) || 0) + dx, ndy = (dyMap.get(t) || 0) + dy;
+        dxMap.set(t, ndx); dyMap.set(t, ndy);
+        const ot = svgOrig.get(t).transform;
+        t.setAttribute('transform', (ot ? ot + ' ' : '') + 'translate(' + ndx.toFixed(2) + ' ' + ndy.toFixed(2) + ')');
+      };
+      const translateRect = (r, dy) => {
+        const ndy = (rectDyMap.get(r) || 0) + dy;
+        rectDyMap.set(r, ndy);
+        const oy = parseFloat(svgOrig.get(r).y);
+        if (Number.isFinite(oy)) r.setAttribute('y', (oy + ndy).toFixed(2));
+      };
+
+      // 1) 框内文字太宽/太高：缩字号为主，仍超宽再在不撞邻框时加宽框
       for (const t of texts) {
         const b = boxOf(t);
         if (!b) continue;
@@ -912,17 +949,12 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
         const { r, rb } = cand[0];
         const padX = 9, padY = 4;
         if (b.w + padX * 2 <= rb.w && b.h + padY * 2 <= rb.h) continue;
-        const fs0 = parseFloat(t.getAttribute('font-size')) || 14;
+        const fs0 = parseFloat(getComputedStyle(t).fontSize) || parseFloat(t.getAttribute('font-size')) || 14;
         const minScale = Math.max(10.8 / fs0, 0.66);
         const scale = Math.max(Math.min(1, (rb.w - padX * 2) / Math.max(1, b.w), (rb.h - padY * 2) / Math.max(1, b.h)), minScale);
-        if (scale < 0.995) setFs(t, Math.min(fs0, fs0 * scale));
+        if (scale < 0.995) setTextFs(t, fs0 * scale);
         const nb = boxOf(t);
-        if (!nb) continue;
-        if (nb.bottom > rb.bottom - 2) {
-          const origY = parseFloat(svgOrig.get(t).y || t.getAttribute('y') || '');
-          if (Number.isFinite(origY)) t.setAttribute('y', (origY - Math.min(6, nb.bottom - (rb.bottom - 3))).toFixed(1));
-        }
-        if (nb.w + padX * 2 > rb.w + 1) {
+        if (nb && nb.w + padX * 2 > rb.w + 1) {
           let maxW = nb.w + padX * 2 + 6;
           for (const r2 of rects) {
             if (r2 === r) continue;
@@ -932,65 +964,230 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
             if (b2.right <= rb.x && b2.right > rb.cx - maxW / 2) maxW = Math.min(maxW, 2 * (rb.cx - (b2.right + 10)));
           }
           const finalW = Math.max(rb.w, Math.min(nb.w + padX * 2, maxW));
-          if (finalW > rb.w + 1) {
-            r.setAttribute('x', (rb.cx - finalW / 2).toFixed(1));
-            r.setAttribute('width', finalW.toFixed(1));
-          }
+          if (finalW > rb.w + 1) { r.setAttribute('x', (rb.cx - finalW / 2).toFixed(1)); r.setAttribute('width', finalW.toFixed(1)); }
         }
       }
 
-      // 2) 文字与文字重叠：对后出现的文字做小幅垂直避让（不撞别的字才挪），避不开再微缩字号
-      const placed = [];
+      // 2) 组建可整体平移的单元：实心方框 + 框内全部文字是一个单元（盒子与字一起动）；其余文字按原始基线 y 分组
+      const origTextBox = new Map(texts.map((t) => [t, boxOf(t)]));
+      const isFilledBox = (r) => {
+        const st = (r.getAttribute('style') || '').toLowerCase();
+        if (/fill\s*:\s*none/.test(st) || (r.getAttribute('fill') || '').toLowerCase() === 'none') return false;
+        const rb = boxOf(r);
+        return rb && rb.w >= 30 && rb.h >= 14 && rb.w < vbAttr[2] * 0.85 && rb.h < vbAttr[3] * 0.8;
+      };
+      const assigned = new Set();
+      const units = [];
+      for (const r of rects) {
+        if (!isFilledBox(r)) continue;
+        const rb = boxOf(r);
+        if (!rb) continue;
+        const inside = texts.filter((t) => { if (assigned.has(t)) return false; const b = boxOf(t); return b && b.cx > rb.x && b.cx < rb.right && b.cy > rb.y - 2 && b.cy < rb.bottom + 2; });
+        if (!inside.length) continue;
+        units.push({ texts: inside.slice(), rects: [r] });
+        inside.forEach((t) => assigned.add(t));
+      }
+      // 还没进盒子的方框也随可能覆盖它的单元保持原样；剩余文字按基线分组
+      const remGroups = new Map();
       for (const t of texts) {
-        let b = boxOf(t);
+        if (assigned.has(t)) continue;
+        const oy = parseFloat(svgOrig.get(t).y);
+        const b = boxOf(t);
         if (!b) continue;
-        const hitsOther = (cand) => texts.some((o) => o !== t && overlapArea(cand, boxOf(o)) > 10);
-        const overlapping = () => placed.find((p) => overlapArea(b, boxOf(p)) > Math.min(12, b.w * b.h * 0.1));
-        const other = overlapping();
-        if (other) {
-          const ob = boxOf(other);
-          const origY = parseFloat(svgOrig.get(t).y || t.getAttribute('y') || '');
-          let moved = false;
-          if (Number.isFinite(origY)) {
-            const shiftDown = ob.bottom - b.y + 3, shiftUp = b.bottom - ob.y + 3;
-            const opts = [[shiftDown, Math.abs(shiftDown)], [-shiftUp, Math.abs(-shiftUp)]].filter(([d]) => Math.abs(d) <= b.h * 1.4 + 10).sort((a, c) => a[1] - c[1]);
-            for (const [dy] of opts) {
-              t.setAttribute('y', (origY + dy).toFixed(1));
-              const nb = boxOf(t);
-              if (nb && !hitsOther(nb)) { b = nb; moved = true; break; }
-            }
-            if (!moved) t.setAttribute('y', String(origY));
+        const key = Number.isFinite(oy) ? ('y:' + Math.round(oy * 2) / 2) : ('b:' + Math.round(b.bottom / 3));
+        if (!remGroups.has(key)) remGroups.set(key, []);
+        remGroups.get(key).push(t);
+      }
+      for (const list of remGroups.values()) units.push({ texts: list, rects: [] });
+
+      const unitRectOf = (u) => {
+        const bs = [];
+        for (const t of u.texts) { const b = boxOf(t); if (b) bs.push(b); }
+        for (const r of u.rects) { const b = boxOf(r); if (b) bs.push(b); }
+        if (!bs.length) return null;
+        return { x0: Math.min(...bs.map((b) => b.x)), x1: Math.max(...bs.map((b) => b.right)), y0: Math.min(...bs.map((b) => b.y)), y1: Math.max(...bs.map((b) => b.bottom)) };
+      };
+      const translateUnit = (u, dy) => {
+        for (const t of u.texts) translateText(t, 0, dy);
+        for (const r of u.rects) translateRect(r, dy);
+      };
+
+      // 先解决基线组内部的横向重叠
+      for (const u of units) {
+        if (u.rects.length || u.texts.length < 2) continue;
+        const sorted = u.texts.map((t) => ({ t, b: boxOf(t) })).filter((x) => x.b).sort((a, c) => a.b.x - c.b.x);
+        let prevRight = -Infinity;
+        for (const it of sorted) {
+          if (it.b.x < prevRight + 4 && prevRight > it.b.x - it.b.w) {
+            translateText(it.t, (prevRight + 4) - it.b.x, 0);
+            it.b = boxOf(it.t);
           }
-          if (!moved) {
-            const fsCur = parseFloat(t.getAttribute('font-size')) || 14;
-            if (fsCur > 11.5) setFs(t, Math.max(11.5, fsCur * 0.88));
-          }
+          prevRight = Math.max(prevRight, it.b.right);
         }
-        placed.push(t);
       }
 
-      // 3) 画布外溢兜底：可见元素超出 viewBox 时适度外扩 viewBox（只统计靠近画布的元素，最多放大 1.6 倍，不撑爆比例）
+      // 单元之间：核心字形区域重叠且水平相交时，后面的单元（含方框）整体下移，核心区域间留 8 单位空隙
+      const unitOrder = units.map((u, i) => ({ u, top0: (unitRectOf(u) || { y0: i }).y0, i })).sort((a, b) => a.top0 - b.top0 || a.i - b.i).map((x) => x.u);
+      const pairNeed = (ua, ub) => {
+        let need = 0;
+        for (const a of ua.texts) {
+          const ca = coreOf(boxOf(a));
+          if (!ca) continue;
+          for (const b of ub.texts) {
+            const cb = coreOf(boxOf(b));
+            if (!cb) continue;
+            const ox = Math.min(ca.right, cb.right) - Math.max(ca.x, cb.x);
+            const oy = Math.min(ca.bottom, cb.bottom) - Math.max(ca.y, cb.y);
+            if (ox > 5 && oy > 1.5) need = Math.max(need, ca.bottom + 8 - cb.y);
+          }
+        }
+        // 若上方单元的方框底边压到下方单元文字核心，也要避让
+        for (const ra of ua.rects) {
+          const ba = boxOf(ra);
+          if (!ba) continue;
+          for (const b of ub.texts) {
+            const cb = coreOf(boxOf(b));
+            if (!cb) continue;
+            const ox = Math.min(ba.right, cb.right) - Math.max(ba.x, cb.x);
+            if (ox > 8 && cb.y < ba.bottom + 4 && cb.bottom > ba.y) need = Math.max(need, ba.bottom + 6 - cb.y);
+          }
+        }
+        return need;
+      };
+      for (let i = 1; i < unitOrder.length; i++) {
+        const u = unitOrder[i];
+        let dy = 0;
+        for (let j = 0; j < i; j++) dy = Math.max(dy, pairNeed(unitOrder[j], u));
+        if (dy > 0) translateUnit(u, dy);
+      }
+      // 第二遍轻量检查：个别方框高度/矩形边线没盖住的残余文字重叠再兜一次
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 1; i < unitOrder.length; i++) {
+          const u = unitOrder[i];
+          let dy = 0;
+          for (let j = 0; j < i; j++) dy = Math.max(dy, pairNeed(unitOrder[j], u));
+          if (dy > 0) translateUnit(u, dy);
+        }
+      }
+
+      // 2.5) fill:none 的高亮描边框重新包紧它原本圈住的文字，避免文字挪动后框线压到旁边的表头或标签
+      for (const r of rects) {
+        const isOutline = /fill\s*:\s*none/i.test(r.getAttribute('style') || '') || (r.getAttribute('fill') || '').toLowerCase() === 'none';
+        if (!isOutline) continue;
+        const ox = parseFloat(svgOrig.get(r).x), oy = parseFloat(svgOrig.get(r).y), ow = parseFloat(svgOrig.get(r).w), oh = parseFloat(svgOrig.get(r).h);
+        if (![ox, oy, ow, oh].every(Number.isFinite) || ow > vbAttr[2] * 0.85 || oh > vbAttr[3] * 0.85) continue;
+        const ob = { x: ox, right: ox + ow, y: oy, bottom: oy + oh };
+        const inside = texts.filter((t) => { const b = origTextBox.get(t); return b && b.cx >= ob.x && b.cx <= ob.right && b.cy >= ob.y - 2 && b.cy <= ob.bottom + 2; });
+        if (!inside.length) continue;
+        const bs = inside.map((t) => boxOf(t)).filter(Boolean);
+        if (!bs.length) continue;
+        const nx = Math.min(...bs.map((b) => b.x)) - 8, ny = Math.min(...bs.map((b) => b.y)) - 6;
+        const nw = Math.max(...bs.map((b) => b.right)) - nx + 8, nh = Math.max(...bs.map((b) => b.bottom)) - ny + 6;
+        r.setAttribute('x', nx.toFixed(1)); r.setAttribute('y', ny.toFixed(1));
+        r.setAttribute('width', nw.toFixed(1)); r.setAttribute('height', nh.toFixed(1));
+      }
+
+      // 3) 水平分隔线（<line> 和 <path> 中的 M..H / 水平 M..L 段）压到文字时，挪进上下文字之间的空白带
+      const segs = [];
+      hLines.forEach((l, i) => {
+        segs.push({ key: 'line' + i, el: l, isPath: false, origY: parseFloat(svgOrig.get(l).y1) });
+      });
+      const pathSegMap = new Map();
+      hPaths.forEach((p, pIdx) => {
+        const d0 = p.getAttribute('d');
+        const re = /M\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(?:H\s*(-?[\d.]+)|L\s*(-?[\d.]+)\s+(-?[\d.]+))/g;
+        let m, idx = 0, list = [];
+        while ((m = re.exec(d0))) {
+          const x1 = parseFloat(m[1]), y1 = parseFloat(m[2]);
+          const isH = m[3] !== undefined;
+          const x2 = isH ? parseFloat(m[3]) : parseFloat(m[4]);
+          const y2 = isH ? y1 : parseFloat(m[5]);
+          if (Math.abs(y1 - y2) < 0.5 && Math.abs(x2 - x1) >= 20) {
+            const s = { key: 'p' + pIdx + '_' + idx, el: p, isPath: true, index: m.index, full: m[0], x: x1, x1: Math.min(x1, x2), x2: Math.max(x1, x2), origY: y1, isH };
+            list.push(s); segs.push(s);
+          }
+          idx++;
+        }
+        pathSegMap.set(p, { d0, list: list.sort((a, b) => a.index - b.index) });
+      });
+
+      const allTextBoxes = () => texts.map(boxOf).filter(Boolean);
+      const segSpanOf = (s) => {
+        if (s.isPath) return { x1: s.x1, x2: s.x2 };
+        const l = s.el, sr = svg.getBoundingClientRect(), kxx = vbAttr[2] / sr.width;
+        const r = l.getBoundingClientRect();
+        return { x1: vbAttr[0] + (r.left - sr.left) * kxx, x2: vbAttr[0] + (r.right - sr.left) * kxx };
+      };
+      const freeYForSeg = (probe, takenYs) => {
+        const boxes = allTextBoxes().filter((tb) => Math.min(probe.x2, tb.right) - Math.max(probe.x1, tb.x) > 4);
+        if (!boxes.length) return probe.origY;
+        const span = Math.max(60, vbAttr[3] * 0.2);
+        const lo = probe.origY - span, hi = probe.origY + span;
+        const intervals = boxes.map((tb) => [tb.y - 4, tb.bottom + 4]).sort((a, b) => a[0] - b[0]);
+        const merged = [];
+        for (const iv of intervals) { const last = merged[merged.length - 1]; if (last && iv[0] <= last[1]) last[1] = Math.max(last[1], iv[1]); else merged.push(iv.slice()); }
+        const free = [];
+        let cur = lo;
+        for (const [a, b] of merged) { if (b < lo || a > hi) continue; if (a > cur) free.push([cur, a]); cur = Math.max(cur, b); }
+        if (hi > cur) free.push([cur, hi]);
+        const cands = free.filter(([a, b]) => b - a >= 6).map(([a, b]) => {
+          const base = Math.max(a + 3, Math.min(probe.origY, b - 3));
+          let score = Math.abs(base - probe.origY);
+          for (const ty of takenYs) if (Math.abs(base - ty) < 8) score += 60;
+          return { base, score };
+        }).sort((x, y) => x.score - y.score);
+        return cands.length ? cands[0].base : probe.origY;
+      };
+
+      segs.sort((a, b) => a.origY - b.origY);
+      const chosenY = new Map();
+      for (const s of segs) {
+        const span = segSpanOf(s);
+        const probe = { ...s, x1: span.x1, x2: span.x2 };
+        const nearB = allTextBoxes().filter((tb) => Math.min(probe.x2, tb.right) - Math.max(probe.x1, tb.x) > 4);
+        const hitNow = nearB.some((tb) => probe.origY > tb.y - 3.5 && probe.origY < tb.bottom + 3.5);
+        const ny = hitNow ? freeYForSeg(probe, [...chosenY.values()]) : probe.origY;
+        chosenY.set(s.key, ny);
+        if (!s.isPath) { s.el.setAttribute('y1', ny.toFixed(1)); s.el.setAttribute('y2', ny.toFixed(1)); }
+      }
+      for (const [p, info] of pathSegMap) {
+        if (!info.list.length) continue;
+        let out = info.d0;
+        for (let i = info.list.length - 1; i >= 0; i--) {
+          const s = info.list[i], ny = chosenY.get(s.key);
+          const rep = s.isH ? ('M' + s.x + ' ' + ny.toFixed(1) + ' H' + s.x2) : ('M' + s.x + ' ' + ny.toFixed(1) + ' L' + s.x2 + ' ' + ny.toFixed(1));
+          out = out.slice(0, s.index) + rep + out.slice(s.index + s.full.length);
+        }
+        p.setAttribute('d', out);
+      }
+
+      // 4) 画布外溢兜底：可见元素超出原 viewBox 时外扩一次包住并留 14 边距（最多放大 1.8 倍）
       try {
+        svg.setAttribute('viewBox', vbOrigStr);
+        const sr = svg.getBoundingClientRect();
+        const kxx = vbAttr[2] / sr.width, kyy = vbAttr[3] / sr.height;
         const limX0 = vbAttr[0] - vbAttr[2] * 0.4, limX1 = vbAttr[0] + vbAttr[2] * 1.4;
         const limY0 = vbAttr[1] - vbAttr[3] * 0.4, limY1 = vbAttr[1] + vbAttr[3] * 1.4;
-        let x0 = vbAttr[0], y0 = vbAttr[1], x1 = vbAttr[0] + vbAttr[2], y1 = vbAttr[1] + vbAttr[3];
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const ch of svg.children) {
           if (ch.tagName === 'defs' || !visible(ch)) continue;
-          const cb = boxOf(ch);
-          if (!cb) continue;
-          const cx0 = Math.max(limX0, cb.x), cy0 = Math.max(limY0, cb.y), cx1 = Math.min(limX1, cb.right), cy1 = Math.min(limY1, cb.bottom);
-          if (cx1 > cx0 && cy1 > cy0) { x0 = Math.min(x0, cx0); y0 = Math.min(y0, cy0); x1 = Math.max(x1, cx1); y1 = Math.max(y1, cy1); }
+          const r = svgTextBox(ch);
+          if (!r) continue;
+          const cx0 = vbAttr[0] + (r.left - sr.left) * kxx, cy0 = vbAttr[1] + (r.top - sr.top) * kyy;
+          const cx1 = vbAttr[0] + (r.right - sr.left) * kxx, cy1 = vbAttr[1] + (r.bottom - sr.top) * kyy;
+          const a = Math.max(limX0, cx0), b = Math.max(limY0, cy0), c = Math.min(limX1, cx1), d = Math.min(limY1, cy1);
+          if (c > a && d > b) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); }
         }
         if (Number.isFinite(x0)) {
           const pad = 14;
           const nx0 = Math.min(vbAttr[0], x0 - pad), ny0 = Math.min(vbAttr[1], y0 - pad);
           const nx1 = Math.max(vbAttr[0] + vbAttr[2], x1 + pad), ny1 = Math.max(vbAttr[1] + vbAttr[3], y1 + pad);
-          const nw = Math.min(nx1 - nx0, vbAttr[2] * 1.6), nh = Math.min(ny1 - ny0, vbAttr[3] * 1.6);
+          const nw = Math.min(nx1 - nx0, vbAttr[2] * 1.8), nh = Math.min(ny1 - ny0, vbAttr[3] * 1.8);
           if (Math.abs(nx0 - vbAttr[0]) > 0.5 || Math.abs(ny0 - vbAttr[1]) > 0.5 || Math.abs(nw - vbAttr[2]) > 0.5 || Math.abs(nh - vbAttr[3]) > 0.5) {
             svg.setAttribute('viewBox', `${nx0.toFixed(1)} ${ny0.toFixed(1)} ${nw.toFixed(1)} ${nh.toFixed(1)}`);
           }
         }
-      } catch { /* 测量失败时保持原 viewBox */ }
+      } catch { /* 测量失败保持原 viewBox */ }
     } catch (e) { console.warn('SVG 排版修正跳过', e); }
   }
 
