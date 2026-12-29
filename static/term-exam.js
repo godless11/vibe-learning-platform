@@ -24,6 +24,8 @@
   let historySeq = 0;
   let reviewData = null, reviewMode = 'list', reviewShowAll = false;
   const revealedCards = new Set();
+  const reviewEditing = new Map();
+  let reviewEditSaving = false;
   let reviewQuery = '', reviewSearch = '', reviewSearchTimer = 0, reviewSeq = 0;
   const armedDeletes = new Map();
   let dueBar = null;
@@ -126,15 +128,27 @@
       `<button type="button" class="btn-ghost te-btn" data-te-action="enable-notify">开启桌面通知</button></div></div>`;
   }
 
-  function revCardHtml(item, idx, keyPrefix, forceShow = false) {
-    const show = forceShow || reviewShowAll || reviewMode === 'list' || revealedCards.has(keyPrefix + idx);
-    const head = `<div class="te-rev-head"><div><span class="te-qno">#${String(idx + 1).padStart(2, '0')}</span><span class="te-rev-code">${esc(item.code)}</span></div>` +
-      `<span class="te-status-pill ${show ? 'ok' : ''}">${show ? '已显示答案' : '先默想再翻答案'}</span></div>`;
+  function revEditFormHtml(item) {
+    const key = String(item.code || '').toUpperCase();
+    const d = reviewEditing.get(key) || { fullName: item.fullName || '', meaning: item.meaning || '' };
+    return `<div class="te-rev-edit"><label>英文全称（改正后）<input type="text" data-te-rev-edit="full" data-code="${esc(item.code)}" maxlength="240" value="${esc(d.fullName)}" ${reviewEditSaving ? 'disabled' : ''}></label>` +
+      `<label>中文释义（改正后）<textarea data-te-rev-edit="mean" data-code="${esc(item.code)}" maxlength="1000" ${reviewEditSaving ? 'disabled' : ''}>${esc(d.meaning)}</textarea></label>` +
+      `<div class="te-rev-edit-ops"><button type="button" class="btn-primary te-btn" data-te-action="save-rev-item" data-code="${esc(item.code)}" ${reviewEditSaving ? 'disabled' : ''}>${reviewEditSaving ? '保存中…' : '保存并并入词库'}</button>` +
+      `<button type="button" class="btn-ghost te-btn" data-te-action="cancel-rev-item" data-code="${esc(item.code)}" ${reviewEditSaving ? 'disabled' : ''}>取消</button></div>` +
+      `<p class="te-muted" style="margin:0">写进服务端词库；今天未交卷的试卷会同步用新答案判卷，已交卷的历史成绩不变。</p></div>`;
+  }
+
+  function revCardHtml(item, idx, keyPrefix) {
+    const eKey = String(item.code || '').toUpperCase();
+    const editBtn = `<button type="button" class="te-small-btn" data-te-action="edit-rev-item" data-code="${esc(item.code)}">修改答案</button>`;
+    const head = (pill) => `<div class="te-rev-head"><div><span class="te-qno">#${String(idx + 1).padStart(2, '0')}</span><span class="te-rev-code">${esc(item.code)}</span></div><div class="te-rev-head-ops">${editBtn}${pill}</div></div>`;
+    if (reviewEditing.has(eKey)) return `<div class="te-rev-card answered">${head('<span class="te-status-pill warn">修改中</span>')}${revEditFormHtml(item)}</div>`;
+    const show = reviewShowAll || reviewMode === 'list' || revealedCards.has(keyPrefix + idx);
     const body = show
       ? `<div class="te-rev-ans"><div class="te-rev-full">${esc(item.fullName)}</div><div class="te-rev-mean">${esc(item.meaning)}</div></div>` +
-        (!forceShow && reviewMode === 'flash' && !reviewShowAll ? `<div><button type="button" class="te-small-btn" data-te-action="hide-card" data-idx="${idx}" data-prefix="${keyPrefix}">遮住答案</button></div>` : '')
+        (reviewMode === 'flash' && !reviewShowAll ? `<div><button type="button" class="te-small-btn" data-te-action="hide-card" data-idx="${idx}" data-prefix="${keyPrefix}">遮住答案</button></div>` : '')
       : `<button type="button" class="te-rev-masked" data-te-action="reveal-card" data-idx="${idx}" data-prefix="${keyPrefix}">点击显示英文全称与释义</button>`;
-    return `<div class="te-rev-card${show ? ' answered' : ''}">${head}${body}</div>`;
+    return `<div class="te-rev-card${show ? ' answered' : ''}">${head(`<span class="te-status-pill ${show ? 'ok' : ''}">${show ? '已显示答案' : '先默想再翻答案'}</span>`)}${body}</div>`;
   }
 
   function renderReviewResults() {
@@ -146,7 +160,12 @@
     const note = $('te-review-count');
     if (note) note.textContent = reviewQuery ? `找到 ${matched.length} 个匹配词条（最多显示 200 个）` : `词库可考词条共 ${all.length} 个，默认显示前 ${Math.min(30, all.length)} 个，可在上方输入关键词搜索`;
     box.innerHTML = matched.length
-      ? matched.map((t, i) => `<div class="te-rev-card answered" style="gap:8px;padding:15px 17px"><div class="te-rev-head"><span class="te-rev-code" style="font-size:19px">${esc(t.code)}</span></div><div class="te-rev-ans" style="border-top:0;padding-top:0"><div class="te-rev-full">${esc(t.fullName)}</div><div class="te-rev-mean">${esc(t.meaning)}</div></div></div>`).join('')
+      ? matched.map((t) => {
+        const eKey = String(t.code || '').toUpperCase();
+        const editBtn = `<button type="button" class="te-small-btn" data-te-action="edit-rev-item" data-code="${esc(t.code)}">修改答案</button>`;
+        if (reviewEditing.has(eKey)) return `<div class="te-rev-card answered"><div class="te-rev-head"><span class="te-rev-code" style="font-size:19px">${esc(t.code)}</span><span class="te-status-pill warn">修改中</span></div>${revEditFormHtml(t)}</div>`;
+        return `<div class="te-rev-card answered" style="gap:8px;padding:15px 17px"><div class="te-rev-head"><span class="te-rev-code" style="font-size:19px">${esc(t.code)}</span><div class="te-rev-head-ops">${editBtn}</div></div><div class="te-rev-ans" style="border-top:0;padding-top:0"><div class="te-rev-full">${esc(t.fullName)}</div><div class="te-rev-mean">${esc(t.meaning)}</div></div></div>`;
+      }).join('')
       : '<div class="te-card" style="margin-bottom:0">没有匹配的词条。</div>';
   }
 
@@ -270,7 +289,7 @@
       const filling = bank.fill?.running && bank.fill.current === f.id;
       return `<div class="te-file-item"><div class="te-file-main"><b>${esc(f.name)}</b><span>${f.total} 个词条 · ${f.ready} 个可考${f.pending ? ' · ' + f.pending + ' 个待补全' : ''}${f.skipped ? ' · ' + f.skipped + ' 行跳过' : ''} · 上传于 ${esc(dateText(f.createdAt))}</span>${f.message ? `<div class="te-muted" style="margin-top:3px">${esc(f.message)}</div>` : ''}</div>` +
         `<div class="te-file-ops">${filling ? '<span class="te-status-pill warn">AI 补全中</span>' : f.pending ? `<button type="button" class="te-small-btn" data-te-action="fill-file" data-id="${esc(f.id)}">补全 ${f.pending} 个</button>` : '<span class="te-status-pill ok">已就绪</span>'}` +
-        `<a class="te-small-btn" href="${esc(f.downloadUrl)}">下载原文件</a><button type="button" class="te-small-btn ${isArmed('f:' + f.id) ? 'arm' : 'danger'}" data-te-action="del-file" data-id="${esc(f.id)}">${isArmed('f:' + f.id) ? '再点一次确认' : '删除'}</button></div></div>`;
+        `<a class="te-small-btn" href="${esc(f.downloadUrl)}" style="${f.downloadUrl ? '' : 'display:none'}" ${f.downloadUrl ? '' : 'aria-hidden="true" tabindex="-1"'}>下载原文件</a><button type="button" class="te-small-btn ${isArmed('f:' + f.id) ? 'arm' : 'danger'}" data-te-action="del-file" data-id="${esc(f.id)}">${isArmed('f:' + f.id) ? '再点一次确认' : '删除'}</button></div></div>`;
     }).join('') || '<div class="te-muted">还没有上传词库文件。可以先下载模板，填好后上传。</div>';
 
     const terms = bank.terms || [];
@@ -494,11 +513,52 @@
       renderReview(); return;
     }
     if (action === 'review-reveal-all') { reviewShowAll = !reviewShowAll; revealedCards.clear(); renderReview(); return; }
+    if (action === 'edit-rev-item') {
+      const code = String(btn.dataset.code || '');
+      const key = code.toUpperCase();
+      if (!reviewEditing.has(key)) {
+        const src = (reviewData?.paper?.items || []).find((t) => String(t.code).toUpperCase() === key) || (reviewData?.terms || []).find((t) => String(t.code).toUpperCase() === key);
+        reviewEditing.set(key, { fullName: src?.fullName || '', meaning: src?.meaning || '' });
+      }
+      renderReview();
+      setTimeout(() => { const inp = document.querySelector(`[data-te-rev-edit="full"][data-code="${CSS.escape(code)}"]`); if (inp) inp.focus(); }, 0);
+      return;
+    }
+    if (action === 'cancel-rev-item') {
+      if (!reviewEditSaving) { reviewEditing.delete(String(btn.dataset.code || '').toUpperCase()); renderReview(); }
+      return;
+    }
+    if (action === 'save-rev-item') {
+      if (reviewEditSaving) return;
+      const code = String(btn.dataset.code || '');
+      const key = code.toUpperCase();
+      const card = btn.closest('.te-rev-card');
+      const fullName = (card?.querySelector(`[data-te-rev-edit="full"]`)?.value || '').trim();
+      const meaning = (card?.querySelector(`[data-te-rev-edit="mean"]`)?.value || '').trim();
+      if (!fullName || !meaning) { toast('英文全称和释义都要填写完整', true); return; }
+      reviewEditSaving = true;
+      reviewEditing.set(key, { fullName, meaning });
+      renderReview();
+      try {
+        const r = await api('/api/term-exam/review-item-update', { code, fullName, meaning });
+        reviewEditing.delete(key);
+        reviewData = r;
+        reviewEditSaving = false;
+        renderReview();
+        loadBank(false).catch(() => {});
+        toast(r.updatedExamQuestions > 0 ? '已保存并并入词库，今日试卷的参考答案和判卷依据已同步更新' : '已保存并并入词库，之后的复习和抽考都会用新答案');
+      } catch (e) {
+        reviewEditSaving = false;
+        renderReview();
+        toast('保存失败：' + e.message, true);
+      }
+      return;
+    }
     if (action === 'review-shuffle') {
       btn.disabled = true;
       try {
         const j = await api('/api/term-exam/review-shuffle', {});
-        reviewData = j; revealedCards.clear(); reviewShowAll = false; renderReview();
+        reviewData = j; revealedCards.clear(); reviewShowAll = false; reviewEditing.clear(); renderReview();
       } catch (e) { toast(e.message, true); btn.disabled = false; }
       return;
     }
@@ -616,6 +676,12 @@
 
     document.addEventListener('input', (e) => {
       if (e.target.matches('[data-te-ans]')) scheduleDraftSave();
+      if (e.target.matches('[data-te-rev-edit]')) {
+        const key = String(e.target.dataset.code || '').toUpperCase();
+        const cur = reviewEditing.get(key) || { fullName: '', meaning: '' };
+        cur[e.target.dataset.teRevEdit === 'full' ? 'fullName' : 'meaning'] = e.target.value;
+        reviewEditing.set(key, cur);
+      }
       if (e.target.id === 'te-review-q') {
         reviewSearch = e.target.value;
         reviewQuery = reviewSearch.trim();

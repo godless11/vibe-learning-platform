@@ -492,7 +492,7 @@ export function createPlatform(root) {
       FROM term_files f ORDER BY f.created_at DESC, f.rowid DESC`).all().map((f) => ({
       id: f.id, name: f.name, format: f.format, total: f.total, pending: f.pending, ready: f.total - f.pending,
       skipped: f.skipped, message: f.message || '', createdAt: f.created_at,
-      downloadUrl: '/api/term-file-download?id=' + encodeURIComponent(f.id),
+      downloadUrl: f.stored_name ? '/api/term-file-download?id=' + encodeURIComponent(f.id) : '',
     }));
     const q = '%' + str(query, 80).replace(/[%_]/g, '') + '%';
     const lim = Math.max(1, Math.min(1000, Number(limit) || 400));
@@ -636,7 +636,12 @@ export function createPlatform(root) {
     let items = [], started = false, submitted = false;
     if (row) {
       started = true; submitted = !!row.submitted_at;
-      items = parseArr(row.questions).map((q) => ({ code: q.code, fullName: q.fullName || '', meaning: q.meaning || '' }));
+      const snap = parseArr(row.questions);
+      const liveByKey = submitted ? new Map(db.prepare(`SELECT code_key, full_name, meaning FROM term_items t WHERE ${ACTIVE_TERM_SQL}`).all().map((t) => [t.code_key, t])) : null;
+      items = snap.map((q) => {
+        const live = liveByKey ? liveByKey.get(String(q.code || '').toUpperCase()) : null;
+        return { code: q.code, fullName: live ? live.full_name : (q.fullName || ''), meaning: live ? live.meaning : (q.meaning || '') };
+      });
     } else {
       const pool = readyTermPool();
       const targetCount = Math.min(10, pool.length);
@@ -651,6 +656,50 @@ export function createPlatform(root) {
     const q = str(query, 80);
     const terms = (all || q) ? termBank({ query: q, limit: 200 }).terms.filter((t) => t.ready).map((t) => ({ code: t.code, fullName: t.fullName, meaning: t.meaning })) : [];
     return { ok: true, day, paper: { day, started, submitted, count: items.length, items }, terms, ...termStats() };
+  }
+
+  // 复习时修改错误答案：写进词库（不在词库或缺关联时自动并入「复习修正词库」文件并关联），未交卷试卷快照同步更新判卷依据；已交卷历史成绩不动。
+  function updateTermReviewItem({ code, fullName, meaning } = {}, day = dayKey()) {
+    const c = str(code, 40), full = str(fullName, 240), mean = str(meaning, 1000);
+    if (!c) throw new Error('缺少词条代号');
+    if (!full || !mean) throw new Error('英文全称和释义都要填写完整');
+    const key = c.toUpperCase(), now = new Date().toISOString();
+    let updatedExamQuestions = 0;
+    db.exec('BEGIN');
+    try {
+      const old = db.prepare('SELECT id FROM term_items WHERE code_key = ?').get(key);
+      let tid;
+      if (old) {
+        tid = old.id;
+        db.prepare('UPDATE term_items SET code = ?, full_name = ?, meaning = ?, updated_at = ? WHERE id = ?').run(c, full, mean, now, tid);
+      } else {
+        tid = Number(db.prepare('INSERT INTO term_items (code_key, code, full_name, meaning, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(key, c, full, mean, now, now).lastInsertRowid);
+      }
+      const linked = db.prepare('SELECT 1 AS x FROM term_file_items WHERE term_id = ? LIMIT 1').get(tid);
+      if (!linked) {
+        let mf = db.prepare("SELECT id FROM term_files WHERE format = 'manual' ORDER BY created_at ASC LIMIT 1").get();
+        if (!mf) {
+          const fid = 'tfm' + randomInt(0x10000000, 0x3fffffff).toString(36);
+          db.prepare("INSERT INTO term_files (id, name, format, stored_name, imported, skipped, message, created_at) VALUES (?, ?, 'manual', '', 0, 0, ?, ?)")
+            .run(fid, '复习修正补充词库', '在复习试卷时手动修改或补充的词条，保存在服务端词库中并参与抽考', now);
+          mf = { id: fid };
+        }
+        db.prepare('INSERT OR IGNORE INTO term_file_items (file_id, term_id) VALUES (?, ?)').run(mf.id, tid);
+      }
+      const row = termExamRow(day);
+      if (row && !row.submitted_at) {
+        const qs = parseArr(row.questions);
+        for (const q of qs) {
+          if (String(q.code || '').toUpperCase() === key || Number(q.id) === Number(tid)) {
+            q.code = c; q.fullName = full; q.meaning = mean; updatedExamQuestions++;
+          }
+        }
+        if (updatedExamQuestions) db.prepare('UPDATE term_exams SET questions = ?, updated_at = ? WHERE day = ?').run(JSON.stringify(qs), now, day);
+      }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    const rev = termExamReview({ day, all: true });
+    return { ...rev, updatedExamQuestions, savedCode: c };
   }
 
   function shuffleTermReview(day = dayKey()) {
@@ -834,7 +883,7 @@ export function createPlatform(root) {
     listCourses, saveCourse, assignCourse, search, addReview, reviewSummary, gradeReview, removeProject, roundsMap, qaBriefs,
     termBank, importTermFile, deleteTermFile, termFileRecord, deleteTermItem, updateTermItem, pendingTermItems, pendingTermFileIds, applyTermFill,
     termSettings, setTermSettings, startTermExam, saveTermDraft, submitTermExam, getTermExamState, termExamHistoryMonth, termExamHistoryDetail,
-    termExamReview, shuffleTermReview,
+    termExamReview, shuffleTermReview, updateTermReviewItem,
     close: () => { try { db.close(); } catch { /* ignore */ } },
   };
 }

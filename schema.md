@@ -104,7 +104,7 @@
 
 ### AI 术语考试数据（`platform.db` 与归档目录）
 
-- `term_files`：上传的词库文件记录。`id`（主键）、`name`（原始文件名，同名重传忽略大小写替换旧记录并复用 `id`）、`format`（扩展名）、`stored_name`（`_term-uploads/` 下的归档文件名，`<随机id>.<format>`）、`imported`（本次识别词条数）、`skipped`（忽略行数）、`message`（解析来源与 OCR/AI 说明）、`created_at`。
+- `term_files`：上传的词库文件记录。`id`（主键）、`name`（原始文件名，同名重传忽略大小写替换旧记录并复用 `id`）、`format`（扩展名；复习时手动新增/关联的词条用特殊值 `manual`）、`stored_name`（`_term-uploads/` 下的归档文件名，`<随机id>.<format>`；`manual` 文件为空串，不提供原文件下载，`termBank` 中其 `downloadUrl` 为 `''`）、`imported`（本次识别词条数）、`skipped`（忽略行数）、`message`（解析来源与 OCR/AI 说明）、`created_at`。复习修改接口 `updateTermReviewItem` 会把已在词库的词条直接更新，未关联文件的词条关联到 `manual` 记录，并同步更新当日未交卷 `term_exams.questions` 快照（已交卷不改快照和成绩）。
 - `term_items`：按 `code_key`（大写代号，`UNIQUE`）去重的词条。字段：`id`、`code_key`、`code`（展示用代号）、`full_name`（英文全称，可暂空）、`meaning`（中文释义，可暂空）、`created_at`、`updated_at`。只补空字段，已有全称和释义不被后台补全覆盖。
 - `term_file_items`：文件与词条的多对多关联（`file_id`, `term_id`，联合主键）。删除文件时移除关联并清理不再被任何文件引用的孤儿词条；`term_bank` 的 `pending` 按 `full_name = '' OR meaning = ''` 统计。
 - `term_exams`：按日期 `day`（主键，`YYYY-MM-DD`）保存每日试卷快照。`questions`（抽题时完整题目 JSON 快照）、`draft`（跨设备答案草稿 JSON）、`result`（交卷逐题评分 JSON，每项含 `fullOk`、`meaningRatio`、`meaningOk`、`ok`、`itemScore`、`comment` 及 `gradingMode`/`gradingMessage`；`gradingMode` 为 `ai` / `local` / `local-fallback`）、`score`、`submitted_at`、`created_at`、`updated_at`。未交卷时接口只向页面输出 `code` 和草稿。历史日历与出勤统计直接由 `term_exams` 按月派生（不另建表）：`submitted_at` 非空为已考；有行未交为有卷未交；统计起点 `startDay` 取首个 `term_files.created_at` 本地日期与首个 `term_exams.day` 的较早者，起点前且不在当天/未来的日期标 `inactive` 不计出勤。

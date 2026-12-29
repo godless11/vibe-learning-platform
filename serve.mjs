@@ -856,6 +856,9 @@ async function handleTermApi(req, res, parts, url) {
     if (area === 'term-exam' && parts[2] === 'review-shuffle') {
       return json(res, 200, p.shuffleTermReview());
     }
+    if (area === 'term-exam' && parts[2] === 'review-item-update') {
+      return json(res, 200, p.updateTermReviewItem({ code: body.code, fullName: body.fullName, meaning: body.meaning }));
+    }
 
     if (area === 'term-files' && parts[2] === 'upload') {
       const ext = termFileExt(body.name);

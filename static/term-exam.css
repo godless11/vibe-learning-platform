@@ -137,6 +137,13 @@
 .te-review-bar .seg button.on { background: var(--ink); color: var(--bg); }
 .te-rev-search { display: flex; gap: 8px; flex-wrap: wrap; }
 .te-rev-search input { flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13.5px; }
+.te-rev-edit { display: flex; flex-direction: column; gap: 10px; border-top: 1px dashed var(--line-strong); padding-top: 12px; }
+.te-rev-edit label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.te-rev-edit input, .te-rev-edit textarea { width: 100%; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--bg); color: var(--ink); font-family: inherit; font-size: 13.5px; font-weight: 400; }
+.te-rev-edit textarea { min-height: 76px; resize: vertical; line-height: 1.55; }
+.te-rev-edit input:focus, .te-rev-edit textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.te-rev-edit-ops { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.te-rev-head-ops { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 @media (max-width: 860px) {
   .te-review-grid { grid-template-columns: 1fr; }
