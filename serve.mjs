@@ -843,6 +843,9 @@ async function handleTermApi(req, res, parts, url) {
       if (day) return json(res, 200, { ok: true, ...getPlatform().termExamHistoryDetail(day) });
       return json(res, 200, getPlatform().termExamHistoryMonth(url.searchParams.get('month') || ''));
     }
+    if (req.method === 'GET' && area === 'term-exam' && parts[2] === 'review') {
+      return json(res, 200, getPlatform().termExamReview({ query: url.searchParams.get('q') || '', all: url.searchParams.get('all') === '1' }));
+    }
     if (req.method === 'GET' && area === 'term-exam' && parts.length === 2) {
       return json(res, 200, { ...getPlatform().getTermExamState(), fill: termFillPublic() });
     }
@@ -850,6 +853,9 @@ async function handleTermApi(req, res, parts, url) {
     const body = await readBody(req, res);
     if (body === undefined) return true;
     const p = getPlatform();
+    if (area === 'term-exam' && parts[2] === 'review-shuffle') {
+      return json(res, 200, p.shuffleTermReview());
+    }
 
     if (area === 'term-files' && parts[2] === 'upload') {
       const ext = termFileExt(body.name);

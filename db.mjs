@@ -615,14 +615,72 @@ export function createPlatform(root) {
     return qs.map((_, i) => ({ full: str(arrA[i]?.full ?? arrA[i]?.fullName, 240), meaning: str(arrA[i]?.meaning, 1000) }));
   }
 
+  function readyTermPool() {
+    return db.prepare(`SELECT t.id, t.code, t.full_name AS fullName, t.meaning FROM term_items t WHERE ${READY_TERM_SQL} AND ${ACTIVE_TERM_SQL}`).all();
+  }
+  function shuffleList(list) {
+    const arrL = list.slice();
+    for (let i = arrL.length - 1; i > 0; i--) { const j = randomInt(i + 1); const t = arrL[i]; arrL[i] = arrL[j]; arrL[j] = t; }
+    return arrL;
+  }
+  function drawRandomTerms(excludeIds = [], count = 10) {
+    const ex = new Set(excludeIds.map(Number));
+    const pool = shuffleList(readyTermPool()).filter((x) => !ex.has(x.id));
+    return pool.slice(0, count).map((x) => ({ id: x.id, code: x.code, fullName: x.fullName, meaning: x.meaning }));
+  }
+  const reviewPickKey = (day) => 'review_pick:' + day;
+
+  // 今日试卷复习：未开考时先在服务端确定并保存这套复习题（带答案），开考时优先用同一套题。
+  function termExamReview({ query = '', day = dayKey(), all = false } = {}) {
+    const row = termExamRow(day);
+    let items = [], started = false, submitted = false;
+    if (row) {
+      started = true; submitted = !!row.submitted_at;
+      items = parseArr(row.questions).map((q) => ({ code: q.code, fullName: q.fullName || '', meaning: q.meaning || '' }));
+    } else {
+      const pool = readyTermPool();
+      const targetCount = Math.min(10, pool.length);
+      const savedIds = parseArr(getTermSetting(reviewPickKey(day), '[]')).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+      const byId = new Map(pool.map((x) => [x.id, x]));
+      const chosen = savedIds.map((id) => byId.get(id)).filter(Boolean);
+      const chosenIds = chosen.map((x) => x.id);
+      if (chosen.length < targetCount) chosen.push(...drawRandomTerms(chosenIds, targetCount - chosen.length));
+      putTermSetting(reviewPickKey(day), JSON.stringify(chosen.map((x) => x.id)));
+      items = chosen.map((x) => ({ code: x.code, fullName: x.fullName, meaning: x.meaning }));
+    }
+    const q = str(query, 80);
+    const terms = (all || q) ? termBank({ query: q, limit: 200 }).terms.filter((t) => t.ready).map((t) => ({ code: t.code, fullName: t.fullName, meaning: t.meaning })) : [];
+    return { ok: true, day, paper: { day, started, submitted, count: items.length, items }, terms, ...termStats() };
+  }
+
+  function shuffleTermReview(day = dayKey()) {
+    if (termExamRow(day)) throw new Error('今日考试已开考，复习试卷已与今日考题保持一致');
+    const picked = drawRandomTerms([], 10);
+    if (!picked.length) throw new Error('词库还没有可考词条，请先上传词库或等待 AI 补全释义');
+    putTermSetting(reviewPickKey(day), JSON.stringify(picked.map((x) => x.id)));
+    return termExamReview({ day });
+  }
+
   function startTermExam({ redraw = false, day = dayKey() } = {}) {
     const old = termExamRow(day);
     if (old && !redraw) return termExamView(old);
     if (old?.submitted_at) throw new Error('今天的考试已经交卷，明天再参加新一场吧');
-    const pool = db.prepare(`SELECT t.id, t.code, t.full_name AS fullName, t.meaning FROM term_items t WHERE ${READY_TERM_SQL} AND ${ACTIVE_TERM_SQL}`).all();
+    const pool = readyTermPool();
     if (!pool.length) throw new Error('词库还没有可考词条，请先上传词库或等待 AI 补全释义');
-    for (let i = pool.length - 1; i > 0; i--) { const j = randomInt(i + 1); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-    const picked = pool.slice(0, 10).map((x) => ({ id: x.id, code: x.code, fullName: x.fullName, meaning: x.meaning }));
+    let picked = [];
+    if (!redraw) {
+      const key = reviewPickKey(day);
+      const savedIds = parseArr(getTermSetting(key, '[]')).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+      const byId = new Map(pool.map((x) => [x.id, x]));
+      const chosen = savedIds.map((id) => byId.get(id)).filter(Boolean);
+      const targetCount = Math.min(10, pool.length);
+      if (chosen.length < targetCount) chosen.push(...drawRandomTerms(chosen.map((x) => x.id), targetCount - chosen.length));
+      picked = chosen.map((x) => ({ id: x.id, code: x.code, fullName: x.fullName, meaning: x.meaning }));
+      db.prepare('DELETE FROM term_settings WHERE key = ?').run(key);
+    } else {
+      picked = shuffleList(pool).slice(0, Math.min(10, pool.length)).map((x) => ({ id: x.id, code: x.code, fullName: x.fullName, meaning: x.meaning }));
+      db.prepare('DELETE FROM term_settings WHERE key = ?').run(reviewPickKey(day));
+    }
     const now = new Date().toISOString();
     db.prepare(`INSERT INTO term_exams (day, questions, draft, created_at, updated_at) VALUES (?, ?, '[]', ?, ?)
       ON CONFLICT(day) DO UPDATE SET questions=excluded.questions, draft='[]', result='', score=0, submitted_at='', updated_at=excluded.updated_at`)
@@ -776,6 +834,7 @@ export function createPlatform(root) {
     listCourses, saveCourse, assignCourse, search, addReview, reviewSummary, gradeReview, removeProject, roundsMap, qaBriefs,
     termBank, importTermFile, deleteTermFile, termFileRecord, deleteTermItem, updateTermItem, pendingTermItems, pendingTermFileIds, applyTermFill,
     termSettings, setTermSettings, startTermExam, saveTermDraft, submitTermExam, getTermExamState, termExamHistoryMonth, termExamHistoryDetail,
+    termExamReview, shuffleTermReview,
     close: () => { try { db.close(); } catch { /* ignore */ } },
   };
 }

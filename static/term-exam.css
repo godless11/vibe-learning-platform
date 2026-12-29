@@ -119,3 +119,25 @@
   .te-cal-cell b { font-size: 13px; }
   .te-cal-cell span { font-size: 10px; }
 }
+
+/* 考前复习栏位 */
+.te-review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.te-rev-card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.te-rev-card.answered { background: var(--surface-2); }
+.te-rev-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.te-rev-code { font: 700 23px/1.25 var(--f-mono); letter-spacing: -.02em; color: var(--ink); word-break: break-word; }
+.te-rev-ans { border-top: 1px dashed var(--line-strong); padding-top: 10px; font-size: 13.5px; line-height: 1.65; display: flex; flex-direction: column; gap: 4px; }
+.te-rev-full { font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.te-rev-mean { color: var(--ink-2); overflow-wrap: anywhere; }
+.te-rev-masked { border: 1.5px dashed var(--line-strong); border-radius: 12px; padding: 16px; text-align: center; background: var(--bg); color: var(--muted); font-size: 13px; cursor: pointer; font-family: inherit; }
+.te-rev-masked:hover { border-color: var(--accent); color: var(--accent); }
+.te-review-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.te-review-bar .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+.te-review-bar .seg button { border: 0; background: var(--surface); color: var(--ink-2); padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.te-review-bar .seg button.on { background: var(--ink); color: var(--bg); }
+.te-rev-search { display: flex; gap: 8px; flex-wrap: wrap; }
+.te-rev-search input { flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13.5px; }
+
+@media (max-width: 860px) {
+  .te-review-grid { grid-template-columns: 1fr; }
+}

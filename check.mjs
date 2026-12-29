@@ -352,6 +352,14 @@ const runner = `<script>
         // 贴着左边，离正文有空隙；不出滚动条
         if (toc.getBoundingClientRect().right > document.getElementById('main').getBoundingClientRect().left - 16) out.push({ where: '目录', kind: '目录贴着正文，太挤', detail: '' });
         if (toc.offsetWidth - toc.clientWidth > 0) out.push({ where: '目录', kind: '目录出了滚动条', detail: '' });
+        // 目录下方：每一轮对话的问题历史记录（独立于目录项、不混用 data-qa）
+        const qh = toc.querySelector('.qhistory'), firstUl = toc.querySelector('ul');
+        if (!qh || !qh.querySelectorAll('.qh-i[data-qjump]').length) out.push({ where: '目录', kind: '目录下方没有每轮对话的问题历史记录', detail: '' });
+        else {
+          if (firstUl && qh.getBoundingClientRect().top < firstUl.getBoundingClientRect().bottom - 2) out.push({ where: '目录', kind: '对话记录没有放在目录列表下方', detail: '' });
+          if (qh.querySelector('.toc-i') || qh.querySelector('[data-qa]')) out.push({ where: '目录', kind: '对话记录混进了目录项或 data-qa', detail: '' });
+          if ([...qh.querySelectorAll('.qh-i')].some((b) => !(b.textContent || '').trim())) out.push({ where: '目录', kind: '对话记录里有空问题项', detail: '' });
+        }
       }
       if (vis(inl)) {
         const li = inl.querySelectorAll('li');

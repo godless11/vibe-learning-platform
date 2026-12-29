@@ -22,6 +22,9 @@
   let redrawArm = false, redrawTimer = 0;
   let historyMonth = '', historyData = null, historyDetail = null, selectedHistoryDay = '';
   let historySeq = 0;
+  let reviewData = null, reviewMode = 'list', reviewShowAll = false;
+  const revealedCards = new Set();
+  let reviewQuery = '', reviewSearch = '', reviewSearchTimer = 0, reviewSeq = 0;
   const armedDeletes = new Map();
   let dueBar = null;
 
@@ -77,7 +80,7 @@
   }
 
   function switchTab(next) {
-    const target = ['bank', 'history'].includes(next) ? next : 'exam';
+    const target = ['bank', 'history', 'review'].includes(next) ? next : 'exam';
     if (tab === 'exam' && target !== 'exam' && !submitting && state?.exam && !state.exam.submitted) {
       const currentDraft = readDraftAnswers();
       saveDraftNow();
@@ -87,10 +90,13 @@
     document.querySelectorAll('[data-te-tab]').forEach((b) => b.classList.toggle('on', b.dataset.teTab === tab));
     $('te-exam-pane').hidden = tab !== 'exam';
     $('te-bank-pane').hidden = tab !== 'bank';
+    const rp = $('te-review-pane');
+    if (rp) rp.hidden = tab !== 'review';
     const hp = $('te-history-pane');
     if (hp) hp.hidden = tab !== 'history';
     if (tab === 'bank') loadBank(true);
     else if (tab === 'history') loadHistory(historyMonth || undefined).catch((e) => toast(e.message, true));
+    else if (tab === 'review') loadReview().catch((e) => toast(e.message, true));
     else renderExam();
   }
 
@@ -120,6 +126,65 @@
       `<button type="button" class="btn-ghost te-btn" data-te-action="enable-notify">开启桌面通知</button></div></div>`;
   }
 
+  function revCardHtml(item, idx, keyPrefix, forceShow = false) {
+    const show = forceShow || reviewShowAll || reviewMode === 'list' || revealedCards.has(keyPrefix + idx);
+    const head = `<div class="te-rev-head"><div><span class="te-qno">#${String(idx + 1).padStart(2, '0')}</span><span class="te-rev-code">${esc(item.code)}</span></div>` +
+      `<span class="te-status-pill ${show ? 'ok' : ''}">${show ? '已显示答案' : '先默想再翻答案'}</span></div>`;
+    const body = show
+      ? `<div class="te-rev-ans"><div class="te-rev-full">${esc(item.fullName)}</div><div class="te-rev-mean">${esc(item.meaning)}</div></div>` +
+        (!forceShow && reviewMode === 'flash' && !reviewShowAll ? `<div><button type="button" class="te-small-btn" data-te-action="hide-card" data-idx="${idx}" data-prefix="${keyPrefix}">遮住答案</button></div>` : '')
+      : `<button type="button" class="te-rev-masked" data-te-action="reveal-card" data-idx="${idx}" data-prefix="${keyPrefix}">点击显示英文全称与释义</button>`;
+    return `<div class="te-rev-card${show ? ' answered' : ''}">${head}${body}</div>`;
+  }
+
+  function renderReviewResults() {
+    const box = $('te-review-results');
+    if (!box || !reviewData) return;
+    const all = reviewData.terms || [];
+    const q = reviewQuery.toLowerCase();
+    const matched = q ? all.filter((t) => t.code.toLowerCase().includes(q) || t.fullName.toLowerCase().includes(q) || t.meaning.toLowerCase().includes(q)) : all.slice(0, 30);
+    const note = $('te-review-count');
+    if (note) note.textContent = reviewQuery ? `找到 ${matched.length} 个匹配词条（最多显示 200 个）` : `词库可考词条共 ${all.length} 个，默认显示前 ${Math.min(30, all.length)} 个，可在上方输入关键词搜索`;
+    box.innerHTML = matched.length
+      ? matched.map((t, i) => `<div class="te-rev-card answered" style="gap:8px;padding:15px 17px"><div class="te-rev-head"><span class="te-rev-code" style="font-size:19px">${esc(t.code)}</span></div><div class="te-rev-ans" style="border-top:0;padding-top:0"><div class="te-rev-full">${esc(t.fullName)}</div><div class="te-rev-mean">${esc(t.meaning)}</div></div></div>`).join('')
+      : '<div class="te-card" style="margin-bottom:0">没有匹配的词条。</div>';
+  }
+
+  function renderReview() {
+    const pane = $('te-review-pane');
+    if (!pane) return;
+    if (!reviewData) { pane.innerHTML = '<div class="te-card">正在读取复习试卷…</div>'; return; }
+    const paper = reviewData.paper;
+    const badge = !paper.started ? '<span class="te-status-pill warn">今日未开考 · 复习预览</span>'
+      : paper.submitted ? '<span class="te-status-pill ok">今日已交卷 · 答案巩固</span>' : '<span class="te-status-pill warn">今日试卷进行中</span>';
+    const desc = !paper.started
+      ? `下面这 ${paper.count} 个词就是开考后会抽到的今日试卷。先看熟英文全称和释义，再点开始考试——正式考的就是这套题。`
+      : paper.submitted
+        ? `今日试卷已交卷，下面是这 ${paper.count} 道题的参考答案与释义，方便对照巩固。`
+        : `这是你今天正在进行中的试卷（共 ${paper.count} 题）。可以先看这里的标准答案复习，再回去作答，已填写的草稿都会保留。`;
+    const mainBtn = !paper.started
+      ? '<button type="button" class="btn-primary te-btn" data-te-action="review-start" data-id="primary">复习好了，开始今日考试（考这套题）</button>'
+      : '<button type="button" class="btn-primary te-btn" data-te-action="go-exam">返回每日考试</button>';
+
+    pane.innerHTML = `<div class="te-card"><div class="te-review-bar"><div>${badge}<h2 style="margin:12px 0 6px">今日试卷复习栏</h2><p style="margin:0">${desc}</p></div>` +
+      `<div class="te-ops" style="margin-top:0"><div class="seg"><button type="button" data-te-action="review-mode" data-mode="list" class="${reviewMode === 'list' ? 'on' : ''}">答案列表</button><button type="button" data-te-action="review-mode" data-mode="flash" class="${reviewMode === 'flash' ? 'on' : ''}">闪卡自测</button></div>` +
+      (!paper.started ? '<button type="button" class="btn-ghost te-btn" data-te-action="review-shuffle">换一套复习题</button>' : '') + '</div></div>' +
+      (reviewMode === 'flash' ? `<div class="te-ops" style="margin:0 0 14px"><button type="button" class="te-small-btn" data-te-action="review-reveal-all">${reviewShowAll ? '全部遮住答案' : '全部显示答案'}</button><span class="te-muted">已翻开 ${paper.items.filter((_, i) => reviewShowAll || revealedCards.has('p' + i)).length} / ${paper.count} 张</span></div>` : '') +
+      `<div class="te-review-grid">${paper.items.map((t, i) => revCardHtml(t, i, 'p')).join('') || '<p class="te-muted">暂无可复习词条。</p>'}</div>` +
+      `<div class="te-ops" style="margin-top:18px">${mainBtn}<button type="button" class="btn-ghost te-btn" data-te-action="go-bank">管理 / 上传词库</button></div></div>` +
+      `<div class="te-card"><h2>词库自由复习</h2><div class="te-rev-search"><input type="search" id="te-review-q" placeholder="搜索代号、英文全称或中文释义…" value="${esc(reviewSearch)}" autocomplete="off"></div><p class="te-muted" id="te-review-count" style="margin:10px 0 12px"></p><div class="te-review-grid" id="te-review-results"></div></div>`;
+    renderReviewResults();
+  }
+
+  async function loadReview() {
+    const seq = ++reviewSeq;
+    const j = await api('/api/term-exam/review?all=1', undefined, 'GET');
+    if (seq !== reviewSeq) return j;
+    reviewData = j;
+    if (openFlag && tab === 'review') renderReview();
+    return j;
+  }
+
   function renderExam() {
     const pane = $('te-exam-pane');
     if (!pane) return;
@@ -132,12 +197,15 @@
         `<h2 style="margin-top:12px">每日 AI 专有名词抽查</h2>` +
         `<p>题目只给英文代号，你填写英文全称和中文释义。词库满 10 个后每次随机抽 10 个；不足 10 个时先按现有可用词条开考。每天同一套题，家里和公司看到的是同一份。</p>` +
         (state.pendingCount ? `<p class="te-status-pill warn">另有 ${state.pendingCount} 个词条正在等待补全全称/释义，暂不计入本次抽题</p>` : '') +
-        `<div class="te-ops"><button type="button" class="btn-primary te-btn" data-te-action="start-exam" ${enough ? '' : 'disabled'}>开始今日考试</button>` +
+        `<p class="te-muted">建议先去「复习试卷」看一遍今天要考的代号和标准答案，复习完再开考，考的就是刚复习过的那套题。</p>` +
+        `<div class="te-ops"><button type="button" class="btn-primary te-btn" data-te-action="go-review" ${enough ? '' : 'disabled'}>先复习试卷答案</button>` +
+        `<button type="button" class="btn-ghost te-btn" data-te-action="start-exam" ${enough ? '' : 'disabled'}>直接开始考试</button>` +
         `<button type="button" class="btn-ghost te-btn" data-te-action="go-bank">${enough ? '管理词库 / 上传' : '先上传词库'}</button></div></div>`;
     } else if (!ex.submitted) {
       const draft = ex.draft || [];
       html += `<div class="te-card"><span class="te-status-pill warn">今日考试进行中</span><h2 style="margin-top:12px">根据代号写全称与释义</h2>` +
         `<p class="te-muted">${esc(ex.day)} 试卷 · 共 ${ex.count} 题 · 输入内容会自动保存到服务器草稿，换设备可继续作答。提交后由 AI 语义判卷，同义改写也算对。</p>` +
+        `<div class="te-ops" style="margin:0 0 16px"><button type="button" class="btn-ghost te-btn" data-te-action="go-review">去「复习试卷」看本题答案</button></div>` +
         `<form id="te-paper"><div>` +
         ex.questions.map((q, i) => `<div class="te-qcard"><div class="te-qcard-head"><div><span class="te-qno">#${String(i + 1).padStart(2, '0')}</span><span class="te-qcode">${esc(q.code)}</span></div><span class="te-muted">写出英文全称 + 释义</span></div>` +
           `<div class="te-ans-grid"><div class="te-field"><label for="te-full-${i}">英文全称</label><input id="te-full-${i}" data-te-ans="${i}" data-te-field="full" maxlength="240" autocomplete="off" placeholder="例如：Large Language Model" value="${esc(draft[i]?.full || '')}" ${submitting ? 'disabled' : ''}></div>` +
@@ -417,6 +485,28 @@
 
   async function handleAction(action, btn) {
     if (action === 'go-bank') { switchTab('bank'); return; }
+    if (action === 'go-review') { switchTab('review'); return; }
+    if (action === 'go-exam') { switchTab('exam'); return; }
+    if (action === 'review-mode') { reviewMode = btn.dataset.mode === 'flash' ? 'flash' : 'list'; renderReview(); return; }
+    if (action === 'reveal-card' || action === 'hide-card') {
+      const key = (btn.dataset.prefix || 'p') + Number(btn.dataset.idx);
+      if (action === 'reveal-card') revealedCards.add(key); else revealedCards.delete(key);
+      renderReview(); return;
+    }
+    if (action === 'review-reveal-all') { reviewShowAll = !reviewShowAll; revealedCards.clear(); renderReview(); return; }
+    if (action === 'review-shuffle') {
+      btn.disabled = true;
+      try {
+        const j = await api('/api/term-exam/review-shuffle', {});
+        reviewData = j; revealedCards.clear(); reviewShowAll = false; renderReview();
+      } catch (e) { toast(e.message, true); btn.disabled = false; }
+      return;
+    }
+    if (action === 'review-start') {
+      await handleAction('start-exam', btn);
+      if (state?.exam) switchTab('exam');
+      return;
+    }
     if (action === 'start-exam') {
       btn.disabled = true;
       try {
@@ -526,6 +616,11 @@
 
     document.addEventListener('input', (e) => {
       if (e.target.matches('[data-te-ans]')) scheduleDraftSave();
+      if (e.target.id === 'te-review-q') {
+        reviewSearch = e.target.value;
+        reviewQuery = reviewSearch.trim();
+        renderReviewResults();
+      }
       if (e.target.id === 'te-term-q') {
         termQuery = e.target.value.trim(); clearTimeout(searchTimer);
         searchTimer = setTimeout(() => loadBank(true).catch(() => {}), 250);
@@ -570,7 +665,7 @@
 
     $('te-back').addEventListener('click', (e) => { e.preventDefault(); saveDraftNow(); window.dispatchEvent(new CustomEvent('vl:term-exam-close')); });
     $('te-quick-upload').addEventListener('click', () => switchTab('bank'));
-    $('te-quick-start').addEventListener('click', () => { switchTab('exam'); if (state && !state.exam) handleAction('start-exam', $('te-quick-start')); });
+    $('te-quick-start').addEventListener('click', () => { switchTab('exam'); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openFlag) window.dispatchEvent(new CustomEvent('vl:term-exam-close')); });
     window.addEventListener('vl:term-exam-closed', saveDraftNow);
     document.addEventListener('visibilitychange', () => {
@@ -587,8 +682,12 @@
         await loadState(false);
         const needBank = openFlag && tab === 'bank' && (oldFill || state.fill?.running);
         if (needBank && !document.activeElement?.matches('[data-te-edit]')) await loadBank(true);
-        else if (oldFill && !state.fill?.running) await loadBank(true);
+        else if (oldFill && !state.fill?.running) {
+          await loadBank(true);
+          if (openFlag && tab === 'review') await loadReview().catch(() => {});
+        }
         if (openFlag && tab === 'history' && !selectedHistoryDay) await loadHistory(historyMonth || undefined, true).catch(() => {});
+        if (openFlag && tab === 'review' && reviewData && reviewData.paper.started !== !!state.exam) await loadReview().catch(() => {});
       } catch { /* 断网时下次再试 */ } finally { pollBusy = false; }
     }, 5000);
 
@@ -598,7 +697,7 @@
   window.VLTermExam = {
     open, notifyClosed,
     isOpen: () => openFlag,
-    refresh: () => Promise.all([loadState(false), openFlag && tab === 'history' ? loadHistory(historyMonth || undefined, true) : Promise.resolve()]).catch(() => {}),
+    refresh: () => Promise.all([loadState(false), openFlag && tab === 'history' ? loadHistory(historyMonth || undefined, true) : Promise.resolve(), openFlag && tab === 'review' ? loadReview() : Promise.resolve()]).catch(() => {}),
   };
   init();
 })();
